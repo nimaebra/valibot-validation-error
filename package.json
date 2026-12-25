@@ -3,6 +3,14 @@
   "version": "1.0.0",
   "description": "Convert Valibot v1 validation errors and issues into clean, human-readable, developer- and user-friendly error messages.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nimaebra/valibot-validation-error.git"
+  },
+  "homepage": "https://github.com/nimaebra/valibot-validation-error#readme",
+  "bugs": {
+    "url": "https://github.com/nimaebra/valibot-validation-error/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {

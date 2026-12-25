@@ -7,13 +7,20 @@ export {
   toValidationError,
 } from './converters.js';
 export { ValidationError } from './error.js';
+export { createFormatter, type ValidationErrorFormatter } from './formatter.js';
 export { isValiErrorLike, isValidationError, isValidationErrorLike } from './guards.js';
 export {
   createMessageBuilder,
   DEFAULT_MESSAGE_BUILDER_OPTIONS,
 } from './message-builder.js';
 export { formatPath } from './path.js';
-export { toArray, toFieldErrors, toFlat } from './structured.js';
+export {
+  toArray,
+  toFieldErrors,
+  toFirstFieldError,
+  toFlat,
+  toNestedErrors,
+} from './structured.js';
 export type {
   FlatValidationErrors,
   FormattingOptions,
@@ -22,7 +29,10 @@ export type {
   IssuePathItemLike,
   MessageBuilder,
   MessageBuilderOptions,
+  NestedFormatOptions,
+  NestedValidationErrors,
   PathFormat,
+  RedactPathsOption,
   ResolvedMessageBuilderOptions,
   SafeParseResultLike,
   SerializedIssue,

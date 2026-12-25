@@ -1,6 +1,10 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
-import { toProblemDetails } from '../src/http.js';
+import {
+  PROBLEM_JSON_CONTENT_TYPE,
+  toProblemDetails,
+  toProblemDetailsResponse,
+} from '../src/http.js';
 import { fromResult } from '../src/index.js';
 
 const OrderSchema = v.object({
@@ -108,5 +112,53 @@ describe('http subpath (RFC 9457 Problem Details)', () => {
     expect(problem.errors).toHaveLength(2);
     expect(problem.errors[0]?.pointer).toBe('/a');
     expect(problem.errors[1]?.pointer).toBe('/b');
+  });
+
+  it('supports extensions (protecting reserved keys), errors[] deduplication, and toProblemDetailsResponse', async () => {
+    const emailRes = v.safeParse(v.object({ email: v.pipe(v.string(), v.email()) }), {
+      email: 'bad',
+    });
+    expect(emailRes.success).toBe(false);
+    if (emailRes.success) return;
+
+    const dupIssues = [emailRes.issues[0], emailRes.issues[0]];
+    const problem = toProblemDetails(dupIssues, {
+      status: 422,
+      instance: '/api/signup',
+      extensions: {
+        requestId: 'req_123',
+        traceId: 'tr_456',
+        status: 999,
+        title: 'Should not overwrite',
+        errors: ['bad'],
+      },
+    });
+
+    expect(problem.status).toBe(422);
+    expect(problem.title).toBe('Validation Failed');
+    expect(problem.requestId).toBe('req_123');
+    expect(problem.traceId).toBe('tr_456');
+    expect(problem.errors).toHaveLength(1);
+
+    const undeduped = toProblemDetails(dupIssues, { deduplicate: false });
+    expect(undeduped.errors).toHaveLength(2);
+
+    expect(PROBLEM_JSON_CONTENT_TYPE).toBe('application/problem+json');
+    const response = toProblemDetailsResponse(dupIssues, {
+      status: 422,
+      instance: '/api/signup',
+      headers: { 'x-request-id': 'req_123' },
+      extensions: { requestId: 'req_123' },
+    });
+
+    expect(response).toBeInstanceOf(Response);
+    expect(response.status).toBe(422);
+    expect(response.headers.get('content-type')).toBe('application/problem+json; charset=utf-8');
+    expect(response.headers.get('x-request-id')).toBe('req_123');
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body.status).toBe(422);
+    expect(body.instance).toBe('/api/signup');
+    expect(body.requestId).toBe('req_123');
+    expect(Array.isArray(body.errors)).toBe(true);
   });
 });

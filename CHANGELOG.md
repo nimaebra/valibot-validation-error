@@ -2,6 +2,41 @@
 
 All notable changes to `valibot-validation-error` are documented in this file.
 
+## 1.1.0
+
+100% backward-compatible feature and DX release adding configured formatters, form-ready structured outputs, granular path redaction, RFC 9457 Response helpers, CLI grouping, prototype-pollution hardening, and the interactive documentation & playground website.
+
+### Features
+
+- **Configured Formatter Factory (`.`):**
+  - Added `createFormatter(defaultOptions?)` and `ValidationErrorFormatter` so apps can configure `prefix`, locale presets, `pathFormat`, `redactPaths`, `unionStrategy`, and `fallbackMessage` once and reuse a cached `MessageBuilder` across every converter and structured helper.
+- **Form-Ready Structured Outputs (`.`):**
+  - Added standalone, tree-shakeable `toFirstFieldError(issues, options?)` returning `Record<string, string>` with only the first error per field.
+  - Added standalone, tree-shakeable `toNestedErrors(issues, options?)` returning a schema-mirrored error tree (`NestedValidationErrors`) supporting simultaneous container and child errors under `errorsKey` (default `'_errors'`).
+- **Selective Privacy Redaction (`.` / `./http` / `./cli`):**
+  - Added `redactPaths` supporting exact paths (`'password'`), single-segment wildcards (`'auth.*'`, `'users[*].ssn'`), deep wildcards (`'**.apiKey'`), `RegExp`, and predicate functions `(path, issue) => boolean`. Matching paths stay redacted even when `includeReceived: true` is enabled.
+  - Supported `redactPaths` on `ValidationError.prototype.toJSON(options?)` as well.
+- **RFC 9457 HTTP Upgrades (`./http`):**
+  - Exported `PROBLEM_JSON_CONTENT_TYPE = 'application/problem+json'`.
+  - Added `toProblemDetailsResponse(input, options?)` returning a standard Fetch API `Response` with `Content-Type: application/problem+json; charset=utf-8` and custom `headers`.
+  - Added `extensions?: Record<string, unknown>` to `toProblemDetails` (with reserved core key protection).
+  - Deduplicated `errors[]` by `(pointer, message)` when `deduplicate` is enabled (default `true`).
+- **CLI Upgrades (`./cli`):**
+  - Added `groupByPath?: boolean` to group multiple issues sharing a path beneath one field heading.
+  - `formatCliError` now accepts `SafeParseResultLike` directly (returning `''` on success).
+- **Website & Playground (`/website`):**
+  - Added a Vite + React + Tailwind v4 documentation site, filterable Examples gallery, and live sandboxed Web Worker Playground deployed via GitHub Pages.
+
+### Security
+
+- Hardened `toFlat`, `toFieldErrors`, `toFirstFieldError`, and `toNestedErrors` against prototype pollution (`__proto__`, `constructor`, `prototype`, `toString`, `hasOwnProperty`) using `Object.prototype.hasOwnProperty` checks and `Object.defineProperty`.
+- Protected reserved RFC 9457 fields (`type`, `title`, `status`, `detail`, `instance`, `errors`) when merging `extensions`.
+
+### Documentation & Community
+
+- Added `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, GitHub issue/PR templates, Dependabot config, and new examples for Next.js Route Handlers, React forms, and `createFormatter`.
+- Removed unused `.changeset/` config in favor of the existing GitHub Release trusted-publishing workflow.
+
 ## 1.0.0
 
 Initial stable release of `valibot-validation-error` — zero runtime dependencies, tree-shakeable (`sideEffects: false`), dual ESM/CJS with `.d.ts`/`.d.cts`, and optional `valibot` v1 peer dependency.

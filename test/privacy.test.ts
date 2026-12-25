@@ -1,6 +1,8 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
-import { fromResult } from '../src/index.js';
+import { formatCliError } from '../src/cli.js';
+import { toProblemDetails } from '../src/http.js';
+import { fromResult, toFieldErrors } from '../src/index.js';
 
 describe('privacy & i18n handling', () => {
   it('redacts sensitive literal inputs by default while preserving type names', () => {
@@ -72,5 +74,74 @@ describe('privacy & i18n handling', () => {
     expect(fromResult(v.safeParse(EmojiSchema, 'x'))?.message).toBe(
       'Validation error: ⚠️ invalid token',
     );
+  });
+
+  it('supports selective redactPaths (exact, *, [*], **, RegExp, predicate) across APIs', () => {
+    const AuthSchema = v.object({
+      username: v.pipe(v.string(), v.email()),
+      password: v.pipe(v.string(), v.email()),
+      auth: v.object({
+        token: v.pipe(v.string(), v.email()),
+      }),
+      users: v.array(
+        v.object({
+          ssn: v.pipe(v.string(), v.email()),
+        }),
+      ),
+      deep: v.object({
+        nested: v.object({
+          apiKey: v.pipe(v.string(), v.email()),
+        }),
+      }),
+      pin: v.number(),
+    });
+
+    const res = v.safeParse(AuthSchema, {
+      username: 'visible@bad',
+      password: 'secret-password',
+      auth: { token: 'secret-token' },
+      users: [{ ssn: 'secret-ssn' }],
+      deep: { nested: { apiKey: 'secret-api-key' } },
+      pin: 'secret-pin',
+    });
+    expect(res.success).toBe(false);
+    if (res.success) return;
+
+    const redactPaths = ['password', 'auth.*', 'users[*].ssn', '**.apiKey', /^pin$/];
+
+    const err = fromResult(res, { includeReceived: true, redactPaths });
+    expect(err.message).toContain('visible@bad');
+    expect(err.message).not.toContain('secret-password');
+    expect(err.message).not.toContain('secret-token');
+    expect(err.message).not.toContain('secret-ssn');
+    expect(err.message).not.toContain('secret-api-key');
+    expect(err.message).not.toContain('secret-pin');
+
+    const json = err.toJSON({ includeReceived: true, redactPaths });
+    const jsonStr = JSON.stringify(json);
+    expect(jsonStr).toContain('visible@bad');
+    expect(jsonStr).not.toContain('secret-password');
+    expect(jsonStr).not.toContain('secret-token');
+    expect(jsonStr).not.toContain('secret-ssn');
+    expect(jsonStr).not.toContain('secret-api-key');
+    expect(jsonStr).not.toContain('secret-pin');
+
+    const fields = toFieldErrors(res.issues, { includeReceived: true, redactPaths });
+    expect(fields.username?.[0]).toContain('visible@bad');
+    expect(fields.password?.[0]).not.toContain('secret-password');
+
+    const problem = toProblemDetails(res.issues, { includeReceived: true, redactPaths });
+    expect(problem.detail).toContain('visible@bad');
+    expect(problem.detail).not.toContain('secret-password');
+    expect(JSON.stringify(problem.errors)).not.toContain('secret-api-key');
+
+    const cli = formatCliError(res.issues, {
+      colors: false,
+      includeReceived: true,
+      redactPaths: (path) => path === 'password',
+    });
+    expect(cli).toContain('visible@bad');
+    expect(cli).not.toContain('secret-password');
+    expect(cli).toContain('secret-token');
   });
 });

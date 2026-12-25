@@ -1,10 +1,12 @@
 import type { ValidationErrorLikeInput } from './http-types.js';
 import { formatPath as defaultFormatPath } from './path.js';
-import { capitalizeFirst, sanitizeIssueMessage } from './sanitize.js';
+import { capitalizeFirst, sanitizeIssueMessage, shouldRedactPath } from './sanitize.js';
 import { type ExpandedIssueNode, expandIssues } from './sub-issues.js';
 import type {
   MessageBuilderOptions,
   PathFormat,
+  RedactPathsOption,
+  SafeParseResultLike,
   UnionStrategy,
   ValiErrorLike,
   ValiIssueLike,
@@ -23,6 +25,8 @@ export interface CliFormatOptions {
   includeIssueCount?: boolean;
   /** Append dimmed `[kind/type]` metadata after each issue message. @default false */
   showMetadata?: boolean;
+  /** Group multiple issues sharing the same path under one field heading. @default false */
+  groupByPath?: boolean;
   /** Indentation prefix for each issue line. @default '  ' */
   indent?: string;
   /** Bullet symbol prefixed to each issue line. @default '•' */
@@ -33,6 +37,11 @@ export interface CliFormatOptions {
   formatPath?: MessageBuilderOptions['formatPath'];
   /** Whether raw received literal input values may appear. @default false */
   includeReceived?: boolean;
+  /**
+   * Paths whose received literal input values must always be redacted, even when
+   * `includeReceived` is `true`.
+   */
+  redactPaths?: RedactPathsOption;
   /** Capitalize the first ASCII lowercase letter of each message. @default true */
   capitalize?: boolean;
   /** Collapse identical formatted lines (preserving first occurrence order). @default true */
@@ -75,10 +84,17 @@ function shouldUseColors(explicit?: boolean): boolean {
   return Boolean(proc?.stdout?.isTTY);
 }
 
-function extractIssues(
-  input: ValidationErrorLikeInput | ValiErrorLike | readonly ValiIssueLike[],
-): readonly ValiIssueLike[] {
+type CliInput =
+  | ValidationErrorLikeInput
+  | ValiErrorLike
+  | SafeParseResultLike
+  | readonly ValiIssueLike[];
+
+function extractIssues(input: CliInput): readonly ValiIssueLike[] | null {
   if (Array.isArray(input)) return input;
+  if ('success' in input) {
+    return input.success ? null : input.issues;
+  }
   if ('details' in input && Array.isArray(input.details)) return input.details;
   return (input as ValiErrorLike).issues;
 }
@@ -86,6 +102,9 @@ function extractIssues(
 interface CliLine {
   plain: string;
   styled: string;
+  path?: string;
+  messagePlain?: string;
+  messageStyled?: string;
 }
 
 function style(text: string, code: string, enabled: boolean): string {
@@ -101,11 +120,14 @@ function formatLeafLine(
     pathFormat: PathFormat;
     formatPath?: MessageBuilderOptions['formatPath'];
     includeReceived: boolean;
+    redactPaths?: RedactPathsOption;
     capitalize: boolean;
     showMetadata: boolean;
   },
 ): CliLine {
-  const raw = sanitizeIssueMessage(issue, opts.includeReceived);
+  const dotPath = opts.redactPaths ? defaultFormatPath(issue.path, 'dot') : undefined;
+  const allowReceived = opts.includeReceived && !shouldRedactPath(dotPath, issue, opts.redactPaths);
+  const raw = sanitizeIssueMessage(issue, allowReceived);
   const message = opts.capitalize ? capitalizeFirst(raw) : raw;
   const path =
     issue.path && issue.path.length > 0
@@ -116,18 +138,23 @@ function formatLeafLine(
 
   const meta = opts.showMetadata ? ` [${issue.kind}/${issue.type}]` : '';
   const pathPrefixPlain = path ? `${path}: ` : '';
-  const plain = `${opts.indent}${opts.bullet} ${pathPrefixPlain}${message}${meta}`;
+  const messagePlain = `${message}${meta}`;
+  const plain = `${opts.indent}${opts.bullet} ${pathPrefixPlain}${messagePlain}`;
 
   if (!opts.colors) {
-    return { plain, styled: plain };
+    return { plain, styled: plain, path, messagePlain, messageStyled: messagePlain };
   }
 
   const styledBullet = style(opts.bullet, '31', true);
   const styledPath = path ? `${style(path, '36', true)}: ` : '';
   const styledMeta = opts.showMetadata ? style(meta, '2', true) : '';
+  const messageStyled = `${message}${styledMeta}`;
   return {
     plain,
-    styled: `${opts.indent}${styledBullet} ${styledPath}${message}${styledMeta}`,
+    styled: `${opts.indent}${styledBullet} ${styledPath}${messageStyled}`,
+    path,
+    messagePlain,
+    messageStyled,
   };
 }
 
@@ -140,6 +167,7 @@ function formatNode(
     pathFormat: PathFormat;
     formatPath?: MessageBuilderOptions['formatPath'];
     includeReceived: boolean;
+    redactPaths?: RedactPathsOption;
     capitalize: boolean;
     showMetadata: boolean;
     deduplicate: boolean;
@@ -186,15 +214,62 @@ function formatNode(
   };
 }
 
+function renderGroupedLines(
+  visible: readonly CliLine[],
+  indent: string,
+  bullet: string,
+  colors: boolean,
+): string[] {
+  const groups = new Map<string, CliLine[]>();
+  const items: Array<{ kind: 'group'; path: string } | { kind: 'single'; line: CliLine }> = [];
+
+  for (const line of visible) {
+    if (line.path && line.messageStyled !== undefined) {
+      let bucket = groups.get(line.path);
+      if (!bucket) {
+        bucket = [];
+        groups.set(line.path, bucket);
+        items.push({ kind: 'group', path: line.path });
+      }
+      bucket.push(line);
+    } else {
+      items.push({ kind: 'single', line });
+    }
+  }
+
+  const out: string[] = [];
+  for (const item of items) {
+    if (item.kind === 'single') {
+      out.push(item.line.styled);
+      continue;
+    }
+    const bucket = groups.get(item.path);
+    const first = bucket?.[0];
+    if (!bucket || !first) continue;
+    if (bucket.length === 1) {
+      out.push(first.styled);
+      continue;
+    }
+    const styledBullet = style(bullet, '31', colors);
+    const styledPath = style(item.path, '36', colors);
+    out.push(`${indent}${styledBullet} ${styledPath}`);
+    for (const entry of bucket) {
+      out.push(`${indent}  - ${entry.messageStyled ?? entry.plain.trimStart()}`);
+    }
+  }
+
+  return out;
+}
+
 /**
- * Formats a `ValidationError`, `ValiError`, or raw Valibot `issues` array into
+ * Formats a `ValidationError`, `ValiError`, `SafeParseResult`, or raw Valibot `issues` array into
  * a human-friendly, optionally ANSI-colored multi-line string for CLI/terminal output.
+ * Returns an empty string when passed a successful `SafeParseResult`.
  */
-export function formatCliError(
-  input: ValidationErrorLikeInput | ValiErrorLike | readonly ValiIssueLike[],
-  options?: CliFormatOptions,
-): string {
+export function formatCliError(input: CliInput, options?: CliFormatOptions): string {
   const issues = extractIssues(input);
+  if (issues === null) return '';
+
   const colors = shouldUseColors(options?.colors);
   const headerText = options?.header !== undefined ? options.header : 'Validation failed';
   const includeIssueCount = options?.includeIssueCount ?? true;
@@ -202,9 +277,11 @@ export function formatCliError(
   const bullet = options?.bullet ?? '•';
   const pathFormat = options?.pathFormat ?? 'dot';
   const includeReceived = options?.includeReceived ?? false;
+  const redactPaths = options?.redactPaths;
   const capitalize = options?.capitalize ?? true;
   const deduplicate = options?.deduplicate ?? true;
   const showMetadata = options?.showMetadata ?? false;
+  const groupByPath = options?.groupByPath ?? false;
   const maxIssues = options?.maxIssues ?? 99;
   const showOverflowCount = options?.showOverflowCount ?? true;
   const unionStrategy = options?.unionStrategy ?? 'smart';
@@ -221,6 +298,7 @@ export function formatCliError(
     pathFormat,
     formatPath: options?.formatPath,
     includeReceived,
+    redactPaths,
     capitalize,
     showMetadata,
     deduplicate,
@@ -254,8 +332,14 @@ export function formatCliError(
   const visible = items.slice(0, limit);
   const overflow = items.length - visible.length;
 
-  for (const item of visible) {
-    lines.push(item.styled);
+  if (groupByPath) {
+    for (const rendered of renderGroupedLines(visible, indent, bullet, colors)) {
+      lines.push(rendered);
+    }
+  } else {
+    for (const item of visible) {
+      lines.push(item.styled);
+    }
   }
 
   if (overflow > 0 && showOverflowCount) {

@@ -86,14 +86,18 @@ describe('bundle size & tree-shaking budgets', () => {
     );
 
     expect(minimal.code).not.toContain('toProblemDetails');
+    expect(minimal.code).not.toContain('toProblemDetailsResponse');
     expect(minimal.code).not.toContain('fromStandardIssues');
     expect(minimal.code).not.toContain('isValiErrorLike');
     expect(minimal.code).not.toContain('formatCliError');
     expect(minimal.code).not.toContain('getLocalePreset');
+    expect(minimal.code).not.toContain('createFormatter');
+    expect(minimal.code).not.toContain('toNestedErrors');
+    expect(minimal.code).not.toContain('toFirstFieldError');
     expect(minimal.code).not.toContain('\u001b[');
     expect(i18nDe.code).not.toContain('خطای اعتبارسنجی');
     expect(i18nDe.code).not.toContain('検証エラー');
-    expect(minimal.gzipBytes).toBeLessThanOrEqual(3000);
-    expect(fullCore.gzipBytes).toBeLessThanOrEqual(3500);
+    expect(minimal.gzipBytes).toBeLessThanOrEqual(3250);
+    expect(fullCore.gzipBytes).toBeLessThanOrEqual(4500);
   });
 });

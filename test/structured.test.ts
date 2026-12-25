@@ -1,6 +1,14 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
-import { fromIssues, fromResult, toArray, toFieldErrors, toFlat } from '../src/index.js';
+import {
+  fromIssues,
+  fromResult,
+  toArray,
+  toFieldErrors,
+  toFirstFieldError,
+  toFlat,
+  toNestedErrors,
+} from '../src/index.js';
 import type { ValiIssueLike } from '../src/index.js';
 
 describe('structured outputs', () => {
@@ -187,5 +195,91 @@ describe('structured outputs', () => {
     ];
     expect(toFlat(dupes, { deduplicate: false }).root).toEqual(['Same', 'Same']);
     expect(toFlat(dupes, { deduplicate: true }).root).toEqual(['Same']);
+  });
+
+  it('produces toFirstFieldError and toNestedErrors including container + child errors', () => {
+    const OrderSchema = v.pipe(
+      v.object({
+        email: v.pipe(v.string(), v.email(), v.minLength(12)),
+        items: v.pipe(
+          v.array(v.object({ sku: v.pipe(v.string(), v.minLength(4)) })),
+          v.minLength(2),
+        ),
+      }),
+      v.check(() => false, 'Order total mismatch'),
+    );
+
+    const res = v.safeParse(OrderSchema, {
+      email: 'a@b',
+      items: [{ sku: 'x' }],
+    });
+    expect(res.success).toBe(false);
+    if (res.success) return;
+
+    const first = toFirstFieldError(res.issues, { rootKey: '$root' });
+    expect(first).toEqual({
+      email: 'Invalid email',
+      items: 'Invalid length: Expected >=2 but received 1',
+      'items[0].sku': 'Invalid length: Expected >=4 but received 1',
+      $root: 'Order total mismatch',
+    });
+
+    const nested = toNestedErrors(res.issues);
+    expect(nested).toEqual({
+      _errors: ['Order total mismatch'],
+      email: {
+        _errors: ['Invalid email', 'Invalid length: Expected >=12 but received 3'],
+      },
+      items: {
+        _errors: ['Invalid length: Expected >=2 but received 1'],
+        '0': {
+          sku: {
+            _errors: ['Invalid length: Expected >=4 but received 1'],
+          },
+        },
+      },
+    });
+
+    expect(toNestedErrors(res.issues, { errorsKey: 'messages' })).toMatchObject({
+      messages: ['Order total mismatch'],
+      email: {
+        messages: ['Invalid email', 'Invalid length: Expected >=12 but received 3'],
+      },
+    });
+
+    expect(toFirstFieldError([])).toEqual({});
+    expect(toNestedErrors([])).toEqual({});
+  });
+
+  it('prevents prototype pollution for dangerous keys like __proto__, constructor, prototype', () => {
+    const dangerousKeys = ['__proto__', 'constructor', 'prototype', 'toString', 'hasOwnProperty'];
+    const issues: ValiIssueLike[] = dangerousKeys.map((key) => ({
+      kind: 'schema',
+      type: 'string',
+      input: 123,
+      expected: 'string',
+      received: '123',
+      message: `Bad ${key}`,
+      path: [{ type: 'object', origin: 'value', input: {}, key, value: 123 }],
+    }));
+
+    const flat = toFlat(issues);
+    const fields = toFieldErrors(issues);
+    const first = toFirstFieldError(issues);
+    const nested = toNestedErrors(issues);
+
+    for (const key of dangerousKeys) {
+      expect(Object.prototype.hasOwnProperty.call(flat.nested, key)).toBe(true);
+      expect(Object.prototype.hasOwnProperty.call(fields, key)).toBe(true);
+      expect(Object.prototype.hasOwnProperty.call(first, key)).toBe(true);
+      expect(Object.prototype.hasOwnProperty.call(nested, key)).toBe(true);
+      expect(fields[key]).toEqual([`Bad ${key}`]);
+      expect(first[key]).toBe(`Bad ${key}`);
+      expect((nested[key] as { _errors?: string[] })._errors).toEqual([`Bad ${key}`]);
+    }
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(Object.getPrototypeOf(flat.nested)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(fields)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(nested)).toBe(Object.prototype);
   });
 });

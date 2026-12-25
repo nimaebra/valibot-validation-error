@@ -32,6 +32,20 @@ jobs:
           name: dist
           path: dist
 
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter website typecheck
+      - run: VITE_BASE=/valibot-validation-error/ pnpm build:web
+
   runtime-compat:
     needs: check
     runs-on: ubuntu-latest
@@ -50,15 +64,19 @@ jobs:
       - name: ESM smoke test (all entry points)
         run: >
           node --input-type=module -e "
-          import { fromIssues } from './dist/index.js';
+          import { fromIssues, createFormatter, toFirstFieldError, toNestedErrors } from './dist/index.js';
           import { fromStandardIssues } from './dist/standard-schema.js';
-          import { toProblemDetails } from './dist/http.js';
+          import { toProblemDetails, toProblemDetailsResponse } from './dist/http.js';
           import { formatCliError } from './dist/cli.js';
           import { createLocalizedMessageBuilder } from './dist/i18n.js';
           const err = fromIssues([]);
           if (err.name !== 'ValibotValidationError') throw new Error('Unexpected name');
+          if (typeof createFormatter !== 'function') throw new Error('createFormatter broken');
+          if (typeof toFirstFieldError !== 'function') throw new Error('toFirstFieldError broken');
+          if (typeof toNestedErrors !== 'function') throw new Error('toNestedErrors broken');
           if (typeof fromStandardIssues !== 'function') throw new Error('standard-schema broken');
           if (typeof toProblemDetails !== 'function') throw new Error('http broken');
+          if (typeof toProblemDetailsResponse !== 'function') throw new Error('http response broken');
           if (typeof formatCliError !== 'function') throw new Error('cli broken');
           if (typeof createLocalizedMessageBuilder !== 'function') throw new Error('i18n broken');
           console.log('ESM OK on Node', process.version);
@@ -66,15 +84,19 @@ jobs:
       - name: CJS smoke test (all entry points)
         run: >
           node -e "
-          const { fromIssues } = require('./dist/index.cjs');
+          const { fromIssues, createFormatter, toFirstFieldError, toNestedErrors } = require('./dist/index.cjs');
           const { fromStandardIssues } = require('./dist/standard-schema.cjs');
-          const { toProblemDetails } = require('./dist/http.cjs');
+          const { toProblemDetails, toProblemDetailsResponse } = require('./dist/http.cjs');
           const { formatCliError } = require('./dist/cli.cjs');
           const { createLocalizedMessageBuilder } = require('./dist/i18n.cjs');
           const err = fromIssues([]);
           if (err.name !== 'ValibotValidationError') throw new Error('Unexpected name');
+          if (typeof createFormatter !== 'function') throw new Error('createFormatter broken');
+          if (typeof toFirstFieldError !== 'function') throw new Error('toFirstFieldError broken');
+          if (typeof toNestedErrors !== 'function') throw new Error('toNestedErrors broken');
           if (typeof fromStandardIssues !== 'function') throw new Error('standard-schema broken');
           if (typeof toProblemDetails !== 'function') throw new Error('http broken');
+          if (typeof toProblemDetailsResponse !== 'function') throw new Error('http response broken');
           if (typeof formatCliError !== 'function') throw new Error('cli broken');
           if (typeof createLocalizedMessageBuilder !== 'function') throw new Error('i18n broken');
           console.log('CJS OK on Node', process.version);

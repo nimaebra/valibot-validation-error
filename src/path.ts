@@ -2,7 +2,7 @@ import type { IssuePathItemLike, PathFormat } from './types.js';
 
 const IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
-function findSetIndex(input: unknown, value: unknown): number {
+export function findSetIndex(input: unknown, value: unknown): number {
   if (!(input instanceof Set)) return -1;
   let idx = 0;
   for (const item of input) {

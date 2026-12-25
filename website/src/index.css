@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --canvas: #faf9f6;
+  --surface: #ffffff;
+  --surface-subtle: #f3f2ed;
+  --border: #e5e3dc;
+  --border-strong: #d0cdc3;
+  --ink: #14171a;
+  --ink-secondary: #525a65;
+  --ink-muted: #6f7782;
+  --accent: #0284c7;
+  --accent-hover: #0369a1;
+  --accent-soft: #e0f2fe;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --emerald: #059669;
+  --emerald-soft: #ecfdf5;
+  --code-bg: #11161d;
+  --code-ink: #e6edf3;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0d1117;
+  --surface: #161b22;
+  --surface-subtle: #1c222b;
+  --border: #2a313c;
+  --border-strong: #3b4452;
+  --ink: #f0f4f8;
+  --ink-secondary: #9aa5b1;
+  --ink-muted: #7b8794;
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-soft: rgba(56, 189, 248, 0.12);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --emerald: #34d399;
+  --emerald-soft: rgba(52, 211, 153, 0.12);
+  --code-bg: #090d13;
+  --code-ink: #e6edf3;
+  color-scheme: dark;
+}
+
+html {
+  font-family: var(--font-sans);
+  background-color: var(--canvas);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background-color: var(--canvas);
+  color: var(--ink);
+}
+
+code,
+pre,
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.workbench-grid {
+  background-image: linear-gradient(to right, rgba(20, 23, 26, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 23, 26, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.dark .workbench-grid {
+  background-image: linear-gradient(to right, rgba(240, 244, 248, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(240, 244, 248, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.doc-prose {
+  max-width: 72ch;
+}
+
+.doc-prose h1 {
+  font-size: clamp(1.85rem, 3vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin: 0 0 0.75rem;
+}
+
+.doc-prose h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  margin: 2.25rem 0 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  scroll-margin-top: 5.5rem;
+}
+
+.doc-prose h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.5rem;
+  scroll-margin-top: 5.5rem;
+}
+
+.doc-prose p {
+  font-size: 0.96rem;
+  line-height: 1.72;
+  color: var(--ink-secondary);
+  margin: 0 0 1rem;
+}
+
+.doc-prose ul {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+  color: var(--ink-secondary);
+  line-height: 1.7;
+  font-size: 0.95rem;
+}
+
+.doc-prose li {
+  margin-bottom: 0.35rem;
+}
+
+.doc-prose :not(pre) > code {
+  font-size: 0.85em;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.12em 0.38em;
+  color: var(--ink);
+}
+
+.doc-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0 1.5rem;
+  font-size: 0.875rem;
+}
+
+.doc-prose th {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.doc-prose td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink-secondary);
+  vertical-align: top;
+}

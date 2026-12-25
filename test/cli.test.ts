@@ -210,4 +210,44 @@ describe('cli subpath', () => {
       ].join('\n'),
     );
   });
+
+  it('supports SafeParseResult directly and groupByPath formatting', () => {
+    const okRes = v.safeParse(v.string(), 'hello');
+    expect(formatCliError(okRes)).toBe('');
+
+    const SignupSchema = v.object({
+      password: v.pipe(v.string(), v.minLength(12), v.regex(/[!@#$]/, 'must contain a symbol')),
+      email: v.pipe(v.string(), v.email()),
+    });
+    const failRes = v.safeParse(SignupSchema, { password: 'short', email: 'bad' });
+    expect(failRes.success).toBe(false);
+    if (failRes.success) return;
+
+    const grouped = formatCliError(failRes, { colors: false, groupByPath: true });
+    expect(grouped).toBe(
+      [
+        '✖ Validation failed (3 issues)',
+        '  • password',
+        '    - Invalid length: Expected >=12 but received 5',
+        '    - Must contain a symbol',
+        '  • email: Invalid email',
+      ].join('\n'),
+    );
+
+    const groupedColored = formatCliError(failRes, {
+      colors: true,
+      groupByPath: true,
+      showMetadata: true,
+    });
+    expect(groupedColored).toContain('\u001b[36mpassword\u001b[0m');
+    expect(stripAnsi(groupedColored)).toBe(
+      [
+        '✖ Validation failed (3 issues)',
+        '  • password',
+        '    - Invalid length: Expected >=12 but received 5 [validation/min_length]',
+        '    - Must contain a symbol [validation/regex]',
+        '  • email: Invalid email [validation/email]',
+      ].join('\n'),
+    );
+  });
 });

@@ -1,13 +1,13 @@
 {
   "name": "valibot-validation-error",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Convert Valibot v1 validation errors and issues into clean, human-readable, developer- and user-friendly error messages.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nimaebra/valibot-validation-error.git"
   },
-  "homepage": "https://github.com/nimaebra/valibot-validation-error#readme",
+  "homepage": "https://nimaebra.github.io/valibot-validation-error/",
   "bugs": {
     "url": "https://github.com/nimaebra/valibot-validation-error/issues"
   },
@@ -103,6 +103,9 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "check:exports": "publint && attw --pack --profile node16",
+    "dev:web": "pnpm --filter website dev",
+    "build:web": "pnpm --filter website build",
+    "preview:web": "pnpm --filter website preview",
     "check": "pnpm lint && pnpm test && pnpm test:types && pnpm build && pnpm test:bundle && pnpm check:exports",
     "prepublishOnly": "pnpm lint && pnpm exec tsc --noEmit && pnpm test && pnpm test:types && pnpm build && pnpm test:bundle && pnpm check:exports"
   },

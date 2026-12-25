@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { describe, expectTypeOf, it } from 'vitest';
 import { formatCliError } from '../src/cli.js';
+import { toProblemDetailsResponse } from '../src/http.js';
 import {
   type LocalePreset,
   createLocalizedMessageBuilder,
@@ -9,13 +10,18 @@ import {
 } from '../src/i18n.js';
 import {
   type MessageBuilder,
+  type NestedValidationErrors,
   type SafeParseResultLike,
   type ValiErrorLike,
   type ValidationError,
+  type ValidationErrorFormatter,
+  createFormatter,
   fromIssues,
   fromResult,
   fromValiError,
   fromValiIssue,
+  toFirstFieldError,
+  toNestedErrors,
 } from '../src/index.js';
 import { fromStandardResult } from '../src/standard-schema.js';
 
@@ -68,10 +74,28 @@ describe('type compatibility with real valibot v1', () => {
 
   it('typechecks cli and i18n subpaths', () => {
     const err = {} as v.ValiError<typeof Schema>;
+    const res = v.safeParse(Schema, { email: 'a', age: 1 });
     expectTypeOf(formatCliError(err)).toEqualTypeOf<string>();
+    expectTypeOf(formatCliError(res, { groupByPath: true })).toEqualTypeOf<string>();
     expectTypeOf(formatCliError(err.issues, { colors: false })).toEqualTypeOf<string>();
     expectTypeOf(getLocalePreset('de-DE')).toEqualTypeOf<LocalePreset>();
     expectTypeOf(createLocalizedMessageBuilder(de)).toEqualTypeOf<MessageBuilder>();
     expectTypeOf(createLocalizedMessageBuilder('fa-IR')).toEqualTypeOf<MessageBuilder>();
+  });
+
+  it('typechecks v1.1.0 formatter, structured, and http response helpers', () => {
+    const fmt = createFormatter({ prefix: 'API' });
+    expectTypeOf(fmt).toEqualTypeOf<ValidationErrorFormatter>();
+
+    const res = v.safeParse(Schema, { email: 'a', age: 1 });
+    if (!res.success) {
+      const err = fmt.fromResult(res);
+      expectTypeOf(err).toEqualTypeOf<ValidationError<v.InferIssue<typeof Schema>>>();
+      expectTypeOf(toFirstFieldError(res.issues)).toEqualTypeOf<Record<string, string>>();
+      expectTypeOf(toNestedErrors(res.issues)).toEqualTypeOf<NestedValidationErrors>();
+      expectTypeOf(toProblemDetailsResponse(res.issues)).toEqualTypeOf<Response>();
+    } else {
+      expectTypeOf(fmt.fromResult(res)).toEqualTypeOf<null>();
+    }
   });
 });

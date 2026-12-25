@@ -36,7 +36,10 @@ export class ValidationError<TIssue extends ValiIssueLike = ValiIssueLike> exten
    * Never leaks raw `issue.input` or throws on `BigInt`/circular inputs.
    */
   toJSON(
-    options?: Pick<StructuredFormatOptions, 'pathFormat' | 'formatPath' | 'includeReceived'>,
+    options?: Pick<
+      StructuredFormatOptions,
+      'pathFormat' | 'formatPath' | 'includeReceived' | 'redactPaths'
+    >,
   ): ValidationErrorJSON {
     return {
       name: this.name,

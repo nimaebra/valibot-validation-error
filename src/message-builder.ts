@@ -1,5 +1,5 @@
 import { formatPath as defaultFormatPath } from './path.js';
-import { capitalizeFirst, sanitizeIssueMessage, stripTrailingPeriod } from './sanitize.js';
+import { capitalizeFirst, resolveIssueMessage, stripTrailingPeriod } from './sanitize.js';
 import { type ExpandedIssueNode, expandIssues } from './sub-issues.js';
 import type {
   MessageBuilder,
@@ -50,7 +50,7 @@ function resolvePathString(
 }
 
 function formatSingleLeaf(issue: ValiIssueLike, opts: ResolvedMessageBuilderOptions): string {
-  const sanitized = sanitizeIssueMessage(issue, opts.includeReceived);
+  const sanitized = resolveIssueMessage(issue, opts.includeReceived, opts.redactPaths);
   const formattedPath = resolvePathString(issue, opts);
 
   if (opts.formatIssue) {

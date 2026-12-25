@@ -37,6 +37,11 @@ export type SafeParseResultLike<TIssue extends ValiIssueLike = ValiIssueLike> =
       readonly issues: readonly [TIssue, ...TIssue[]] | readonly TIssue[];
     };
 
+/** Controls selective redaction of sensitive paths even when `includeReceived` is `true`. */
+export type RedactPathsOption =
+  | readonly (string | RegExp)[]
+  | ((path: string | undefined, issue: ValiIssueLike) => boolean);
+
 /** Path formatting style used when no custom `formatPath` hook is provided. */
 export type PathFormat = 'dot' | 'bracket' | 'pointer';
 
@@ -61,6 +66,7 @@ export interface ResolvedMessageBuilderOptions {
   readonly capitalize: boolean;
   readonly deduplicate: boolean;
   readonly includeReceived: boolean;
+  readonly redactPaths?: RedactPathsOption;
   readonly unionStrategy: UnionStrategy;
   readonly maxUnionDepth: number;
   readonly formatIssue?: (issue: ValiIssueLike, context: IssueFormatContext) => string;
@@ -109,6 +115,12 @@ export interface MessageBuilderOptions {
    * @default false
    */
   includeReceived?: boolean;
+  /**
+   * Paths whose received literal input values must always be redacted, even when
+   * `includeReceived` is `true`. Accepts exact strings, `*`/`[*]`/`**` wildcards,
+   * `RegExp` patterns, or a predicate `(path, issue) => boolean`.
+   */
+  redactPaths?: RedactPathsOption;
   /** How nested `issue.issues` (union / variant / intersect) are expanded. @default 'smart' */
   unionStrategy?: UnionStrategy;
   /** Max recursion depth when expanding nested `issue.issues`. @default 5 */
@@ -167,7 +179,7 @@ export interface FlatValidationErrors {
   readonly nested: Record<string, string[]>;
 }
 
-/** Options for structured output helpers (`toFlat`, `toFieldErrors`, `toJSON`). */
+/** Options for structured output helpers (`toFlat`, `toFieldErrors`, `toFirstFieldError`, `toJSON`). */
 export interface StructuredFormatOptions {
   /** Path notation for keys in `toFlat` / `toFieldErrors` / `toJSON`. @default 'dot' */
   pathFormat?: PathFormat;
@@ -175,6 +187,11 @@ export interface StructuredFormatOptions {
   formatPath?: (path: readonly IssuePathItemLike[], issue: ValiIssueLike) => string | undefined;
   /** Whether raw received literal input values may appear in formatted messages. @default false */
   includeReceived?: boolean;
+  /**
+   * Paths whose received literal input values must always be redacted, even when
+   * `includeReceived` is `true`.
+   */
+  redactPaths?: RedactPathsOption;
   /** Capitalize the first ASCII letter of each formatted message. @default true */
   capitalize?: boolean;
   /** Collapse duplicate messages per key. @default true */
@@ -185,6 +202,18 @@ export interface StructuredFormatOptions {
   maxUnionDepth?: number;
   /** Separator between collapsed union branch messages. @default ' or ' */
   unionSeparator?: string;
-  /** Key used for root-level errors in `toFieldErrors()`. @default '_root' */
+  /** Key used for root-level errors in `toFieldErrors()` / `toFirstFieldError()`. @default '_root' */
   rootKey?: string;
+}
+
+/** Nested error tree matching schema structure, with container errors stored under `errorsKey` (default `'_errors'`). */
+export interface NestedValidationErrors {
+  readonly _errors?: string[];
+  readonly [key: string]: NestedValidationErrors | string[] | undefined;
+}
+
+/** Options accepted by `toNestedErrors`. */
+export interface NestedFormatOptions extends StructuredFormatOptions {
+  /** Property name storing error messages at each node. @default '_errors' */
+  errorsKey?: string;
 }

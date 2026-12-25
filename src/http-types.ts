@@ -1,5 +1,8 @@
 import type { MessageBuilderOptions, ValiIssueLike } from './types.js';
 
+/** Standard RFC 9457 / RFC 7807 media type for Problem Details JSON responses. */
+export const PROBLEM_JSON_CONTENT_TYPE = 'application/problem+json' as const;
+
 /** Minimal structural shape accepting `ValidationError` across package versions. */
 export interface ValidationErrorLikeInput {
   readonly details: readonly ValiIssueLike[];
@@ -21,6 +24,7 @@ export interface ProblemDetails {
   readonly detail: string;
   readonly instance?: string;
   readonly errors: readonly ProblemDetailErrorItem[];
+  readonly [extension: string]: unknown;
 }
 
 /** Options accepted by `toProblemDetails`. */
@@ -33,4 +37,12 @@ export interface ProblemDetailsOptions extends Omit<MessageBuilderOptions, 'path
   status?: number;
   /** URI reference identifying the specific occurrence (e.g. request path). */
   instance?: string;
+  /** Additional RFC 9457 extension members (e.g. `requestId`, `traceId`). Reserved core keys cannot be overwritten. */
+  extensions?: Record<string, unknown>;
+}
+
+/** Options accepted by `toProblemDetailsResponse`. */
+export interface ProblemDetailsResponseOptions extends ProblemDetailsOptions {
+  /** Additional HTTP response headers merged with default `Content-Type: application/problem+json; charset=utf-8`. */
+  headers?: Record<string, string>;
 }

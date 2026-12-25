@@ -1,4 +1,5 @@
-import type { ValiIssueLike } from './types.js';
+import { formatPath } from './path.js';
+import type { RedactPathsOption, ValiIssueLike } from './types.js';
 
 const COUNT_ACTION_RE = /^(?:min_|max_)?(?:length|size|bytes|words|graphemes)$/;
 const SAFE_RECEIVED_TOKENS = new Set([
@@ -64,4 +65,46 @@ export function capitalizeFirst(text: string): string {
 /** Strips a single trailing period (leaving ellipses like `..` or `...` intact). */
 export function stripTrailingPeriod(text: string): string {
   return text.endsWith('.') && !text.endsWith('..') ? text.slice(0, -1) : text;
+}
+
+function matchPathPattern(path: string, pattern: string): boolean {
+  if (pattern === path) return true;
+  if (!pattern.includes('*')) return false;
+  const rx = pattern.replace(/\*\*\.|\[\*\]|\*\*|\*|[.+?^${}()|[\]\\]/g, (tok) => {
+    if (tok === '**.') return '(?:.*\\.)?';
+    if (tok === '[*]') return '\\[[^\\]]+\\]';
+    if (tok === '**') return '.*';
+    if (tok === '*') return '[^.\\[\\]]*';
+    return `\\${tok}`;
+  });
+  return new RegExp(`^${rx}$`).test(path);
+}
+
+/**
+ * Checks whether an issue path matches the configured `redactPaths` rule.
+ * When `true`, raw received literal values are redacted even if `includeReceived` is `true`.
+ */
+export function shouldRedactPath(
+  path: string | undefined,
+  issue: ValiIssueLike,
+  redactPaths?: RedactPathsOption,
+): boolean {
+  if (!redactPaths) return false;
+  if (typeof redactPaths === 'function') return redactPaths(path, issue);
+  if (!path) return false;
+  return redactPaths.some((rule) =>
+    typeof rule === 'string' ? matchPathPattern(path, rule) : rule.test(path),
+  );
+}
+
+/** Checks `includeReceived` and `redactPaths` together before sanitizing an issue message. */
+export function resolveIssueMessage(
+  issue: ValiIssueLike,
+  includeReceived: boolean,
+  redactPaths?: RedactPathsOption,
+): string {
+  const allow =
+    includeReceived &&
+    (!redactPaths || !shouldRedactPath(formatPath(issue.path, 'dot'), issue, redactPaths));
+  return sanitizeIssueMessage(issue, allow);
 }

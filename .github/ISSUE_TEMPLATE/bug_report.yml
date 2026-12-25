@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible bug in valibot-validation-error or the docs site
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: e.g. 1.1.0
+    validations:
+      required: true
+  - type: input
+    id: valibot-version
+    attributes:
+      label: Valibot version
+      placeholder: e.g. 1.0.0
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Link to a Playground share URL or paste a minimal schema + input snippet
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. actual behavior
+    validations:
+      required: true

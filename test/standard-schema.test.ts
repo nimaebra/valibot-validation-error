@@ -1,0 +1,51 @@
+import * as v from 'valibot';
+import { describe, expect, it } from 'vitest';
+import { fromStandardIssues, fromStandardResult } from '../src/standard-schema.js';
+import type { StandardSchemaIssueLike } from '../src/standard-schema.js';
+
+describe('standard-schema subpath', () => {
+  it('converts real Valibot v1 ~standard.validate results', async () => {
+    const Schema = v.object({
+      email: v.pipe(v.string(), v.email()),
+      items: v.array(v.object({ qty: v.number() })),
+    });
+
+    const ok = await Schema['~standard'].validate({
+      email: 'alice@example.com',
+      items: [{ qty: 2 }],
+    });
+    expect(fromStandardResult(ok)).toBeNull();
+
+    const fail = await Schema['~standard'].validate({
+      email: 'secret-bad',
+      items: [{ qty: 'two' }],
+    });
+    const err = fromStandardResult(fail);
+    expect(err?.name).toBe('ValibotValidationError');
+    expect(err?.message).toBe(
+      'Validation error: Invalid email: Received "secret-bad" at "email"; Invalid type: Expected number but received "two" at "items[0].qty"',
+    );
+  });
+
+  it('supports bare PropertyKey, { key } segments, and Symbol keys', () => {
+    const sym = Symbol('id');
+    const issues: StandardSchemaIssueLike[] = [
+      {
+        message: 'must be non-empty',
+        path: ['user', { key: 'tags' }, 0, sym],
+      },
+      {
+        message: 'root failure',
+      },
+    ];
+
+    const err = fromStandardIssues(issues, { prefix: 'Schema error' });
+    expect(err.message).toBe(
+      'Schema error: Must be non-empty at "user.tags[0][Symbol(id)]"; Root failure',
+    );
+    expect(err.toFieldErrors()).toEqual({
+      _root: ['Root failure'],
+      'user.tags[0][Symbol(id)]': ['Must be non-empty'],
+    });
+  });
+});

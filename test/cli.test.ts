@@ -1,0 +1,124 @@
+import * as v from 'valibot';
+import { afterEach, describe, expect, it } from 'vitest';
+import { formatCliError, stripAnsi } from '../src/cli.js';
+import { fromResult } from '../src/index.js';
+import type { ValiIssueLike } from '../src/index.js';
+
+const UserSchema = v.object({
+  email: v.pipe(v.string(), v.email()),
+  addresses: v.array(v.object({ zip: v.pipe(v.string(), v.minLength(5)) })),
+});
+
+const savedNoColor = process.env.NO_COLOR;
+const savedForceColor = process.env.FORCE_COLOR;
+
+afterEach(() => {
+  if (savedNoColor === undefined) {
+    Reflect.deleteProperty(process.env, 'NO_COLOR');
+  } else {
+    process.env.NO_COLOR = savedNoColor;
+  }
+  if (savedForceColor === undefined) {
+    Reflect.deleteProperty(process.env, 'FORCE_COLOR');
+  } else {
+    process.env.FORCE_COLOR = savedForceColor;
+  }
+});
+
+describe('cli subpath', () => {
+  it('formats ValidationError, ValiError, and raw issues cleanly without ANSI codes', () => {
+    const res = v.safeParse(UserSchema, {
+      email: 'secret-bad',
+      addresses: [{ zip: '12' }],
+    });
+    expect(res.success).toBe(false);
+    if (res.success) return;
+
+    const expected = [
+      '✖ Validation failed (2 issues)',
+      '  • email: Invalid email',
+      '  • addresses[0].zip: Invalid length: Expected >=5 but received 2',
+    ].join('\n');
+
+    expect(formatCliError(res.issues, { colors: false })).toBe(expected);
+    expect(formatCliError(new v.ValiError(res.issues), { colors: false })).toBe(expected);
+    const ve = fromResult(res);
+    expect(ve).not.toBeNull();
+    if (ve) {
+      expect(formatCliError(ve, { colors: false })).toBe(expected);
+    }
+    expect(expected).not.toContain('secret-bad');
+  });
+
+  it('adds ANSI styles when colors: true and strips cleanly via stripAnsi', () => {
+    const res = v.safeParse(UserSchema, { email: 'bad', addresses: [{ zip: '12' }] });
+    if (res.success) return;
+
+    const styled = formatCliError(res.issues, { colors: true, showMetadata: true });
+    expect(styled).toContain('\u001b[1;31m');
+    expect(styled).toContain('\u001b[36memail\u001b[0m');
+    expect(styled).toContain('\u001b[2m [validation/email]\u001b[0m');
+
+    expect(stripAnsi(styled)).toBe(
+      [
+        '✖ Validation failed (2 issues)',
+        '  • email: Invalid email [validation/email]',
+        '  • addresses[0].zip: Invalid length: Expected >=5 but received 2 [validation/min_length]',
+      ].join('\n'),
+    );
+  });
+
+  it('respects NO_COLOR and FORCE_COLOR environment variables', () => {
+    const res = v.safeParse(v.string(), 42);
+    if (res.success) return;
+
+    process.env.FORCE_COLOR = '1';
+    Reflect.deleteProperty(process.env, 'NO_COLOR');
+    expect(formatCliError(res.issues)).toContain('\u001b[');
+
+    process.env.NO_COLOR = '1';
+    expect(formatCliError(res.issues)).not.toContain('\u001b[');
+  });
+
+  it('handles root issues, empty issues, header: null, truncation, and unions', () => {
+    expect(formatCliError([], { colors: false })).toBe('✖ Validation failed');
+    expect(formatCliError([], { colors: false, header: null })).toBe('');
+
+    const rootIssue: ValiIssueLike = {
+      kind: 'validation',
+      type: 'check',
+      input: {},
+      expected: null,
+      received: 'Object',
+      message: 'root invariant failed',
+    };
+    expect(formatCliError([rootIssue], { colors: false, header: null })).toBe(
+      '  • Root invariant failed',
+    );
+
+    const many = Array.from({ length: 4 }, (_, i) => ({
+      ...rootIssue,
+      message: `issue ${i + 1}`,
+    }));
+    expect(formatCliError(many, { colors: false, maxIssues: 2 })).toBe(
+      [
+        '✖ Validation failed (4 issues)',
+        '  • Issue 1',
+        '  • Issue 2',
+        '  ...and 2 more issues',
+      ].join('\n'),
+    );
+
+    const UnionSchema = v.union([v.object({ a: v.string() }), v.object({ b: v.number() })]);
+    const unionRes = v.safeParse(UnionSchema, { a: 1 });
+    expect(unionRes.success).toBe(false);
+    if (!unionRes.success) {
+      expect(formatCliError(unionRes.issues, { colors: false, includeIssueCount: false })).toBe(
+        [
+          '✖ Validation failed',
+          '  • a: Invalid type: Expected string but received number or b: Invalid key: Expected "b" but received undefined',
+        ].join('\n'),
+      );
+    }
+  });
+});

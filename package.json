@@ -1,0 +1,111 @@
+{
+  "name": "valibot-validation-error",
+  "version": "1.0.0",
+  "description": "Convert Valibot v1 validation errors and issues into clean, human-readable, developer- and user-friendly error messages.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./standard-schema": {
+      "import": {
+        "types": "./dist/standard-schema.d.ts",
+        "default": "./dist/standard-schema.js"
+      },
+      "require": {
+        "types": "./dist/standard-schema.d.cts",
+        "default": "./dist/standard-schema.cjs"
+      }
+    },
+    "./http": {
+      "import": {
+        "types": "./dist/http.d.ts",
+        "default": "./dist/http.js"
+      },
+      "require": {
+        "types": "./dist/http.d.cts",
+        "default": "./dist/http.cjs"
+      }
+    },
+    "./cli": {
+      "import": {
+        "types": "./dist/cli.d.ts",
+        "default": "./dist/cli.js"
+      },
+      "require": {
+        "types": "./dist/cli.d.cts",
+        "default": "./dist/cli.cjs"
+      }
+    },
+    "./i18n": {
+      "import": {
+        "types": "./dist/i18n.d.ts",
+        "default": "./dist/i18n.js"
+      },
+      "require": {
+        "types": "./dist/i18n.d.cts",
+        "default": "./dist/i18n.cjs"
+      }
+    }
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "valibot": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "valibot": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.0",
+    "@biomejs/biome": "^1.9.4",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "publint": "^0.3.0",
+    "tsdown": "^0.23.12",
+    "typescript": "^5.7.0",
+    "valibot": "^1.0.0",
+    "vitest": "^3.0.0"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:types": "vitest run --typecheck.enabled --typecheck.only",
+    "test:bundle": "vitest run test/bundle-size.test.ts --config vitest.bundle.config.ts",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check:exports": "publint && attw --pack --profile node16",
+    "check": "pnpm lint && pnpm test && pnpm test:types && pnpm build && pnpm test:bundle && pnpm check:exports"
+  },
+  "keywords": [
+    "valibot",
+    "validation",
+    "error",
+    "validation-error",
+    "standard-schema",
+    "rfc7807",
+    "rfc9457",
+    "problem-details",
+    "typescript",
+    "zero-dependencies"
+  ]
+}

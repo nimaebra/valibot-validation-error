@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [18, 20, 22, 24]
+        node-version: [22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -20,8 +20,62 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm exec tsc --noEmit
       - run: pnpm test
       - run: pnpm test:types
       - run: pnpm build
       - run: pnpm test:bundle
       - run: pnpm check:exports
+      - if: matrix.node-version == 22
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  runtime-compat:
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: ESM smoke test (all entry points)
+        run: >
+          node --input-type=module -e "
+          import { fromIssues } from './dist/index.js';
+          import { fromStandardIssues } from './dist/standard-schema.js';
+          import { toProblemDetails } from './dist/http.js';
+          import { formatCliError } from './dist/cli.js';
+          import { createLocalizedMessageBuilder } from './dist/i18n.js';
+          const err = fromIssues([]);
+          if (err.name !== 'ValibotValidationError') throw new Error('Unexpected name');
+          if (typeof fromStandardIssues !== 'function') throw new Error('standard-schema broken');
+          if (typeof toProblemDetails !== 'function') throw new Error('http broken');
+          if (typeof formatCliError !== 'function') throw new Error('cli broken');
+          if (typeof createLocalizedMessageBuilder !== 'function') throw new Error('i18n broken');
+          console.log('ESM OK on Node', process.version);
+          "
+      - name: CJS smoke test (all entry points)
+        run: >
+          node -e "
+          const { fromIssues } = require('./dist/index.cjs');
+          const { fromStandardIssues } = require('./dist/standard-schema.cjs');
+          const { toProblemDetails } = require('./dist/http.cjs');
+          const { formatCliError } = require('./dist/cli.cjs');
+          const { createLocalizedMessageBuilder } = require('./dist/i18n.cjs');
+          const err = fromIssues([]);
+          if (err.name !== 'ValibotValidationError') throw new Error('Unexpected name');
+          if (typeof fromStandardIssues !== 'function') throw new Error('standard-schema broken');
+          if (typeof toProblemDetails !== 'function') throw new Error('http broken');
+          if (typeof formatCliError !== 'function') throw new Error('cli broken');
+          if (typeof createLocalizedMessageBuilder !== 'function') throw new Error('i18n broken');
+          console.log('CJS OK on Node', process.version);
+          "

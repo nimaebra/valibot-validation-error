@@ -146,4 +146,39 @@ describe('converters', () => {
     });
     expect(err.message).toBe('1 issue(s) found');
   });
+
+  it('handles direct ValidationError construction, diverse fromError inputs, and default toValidationError', () => {
+    const bare = new ValidationError('bare message');
+    expect(bare.details).toEqual([]);
+    expect(bare.cause).toBeUndefined();
+    expect(bare.toString()).toBe('bare message');
+
+    expect(fromError(123).message).toBe('Unknown validation error');
+    expect(fromError(false).message).toBe('Unknown validation error');
+    expect(fromError(undefined).message).toBe('Unknown validation error');
+    expect(fromError('').message).toBe('Unknown validation error');
+
+    class CustomError extends Error {}
+    const custom = new CustomError('custom boom');
+    const wrapped = fromError(custom);
+    expect(wrapped.message).toBe('custom boom');
+    expect(wrapped.cause).toBe(custom);
+
+    const like = { name: 'ValibotValidationError', message: 'cross', details: [] };
+    expect(fromError(like).details).toEqual([]);
+    expect(fromError(like).cause).toBe(like);
+
+    const valiRes = v.safeParse(v.pipe(v.string(), v.email()), 'bad@');
+    expect(valiRes.success).toBe(false);
+    if (!valiRes.success) {
+      const ve = new v.ValiError(valiRes.issues);
+      expect(fromValiError(ve, { prefix: 'Oops', includeReceived: true }).message).toBe(
+        'Oops: Invalid email: Received "bad@"',
+      );
+      expect(fromValiError(ve, { messageBuilder: () => 'custom' }).message).toBe('custom');
+    }
+
+    const mapped = [new Error('a'), 'b', null].map(toValidationError());
+    expect(mapped.map((e) => e.message)).toEqual(['a', 'b', 'Unknown validation error']);
+  });
 });

@@ -13,6 +13,7 @@
   },
   "type": "module",
   "sideEffects": false,
+  "packageManager": "pnpm@11.29.1",
   "engines": {
     "node": ">=18.0.0"
   },
@@ -102,7 +103,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "check:exports": "publint && attw --pack --profile node16",
-    "check": "pnpm lint && pnpm test && pnpm test:types && pnpm build && pnpm test:bundle && pnpm check:exports"
+    "check": "pnpm lint && pnpm test && pnpm test:types && pnpm build && pnpm test:bundle && pnpm check:exports",
+    "prepublishOnly": "pnpm lint && pnpm exec tsc --noEmit && pnpm test && pnpm test:types && pnpm build && pnpm test:bundle && pnpm check:exports"
   },
   "keywords": [
     "valibot",

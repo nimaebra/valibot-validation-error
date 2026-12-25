@@ -115,5 +115,77 @@ describe('structured outputs', () => {
 
     const withReceived = err.toJSON({ includeReceived: true });
     expect(withReceived.details[0]?.received).toBe('"super-secret"');
+    expect(err.toJSON({ pathFormat: 'pointer' }).details[0]?.path).toBe('/token');
+    expect(err.toJSON({ formatPath: () => 'custom.path' }).details[0]?.path).toBe('custom.path');
+  });
+
+  it('handles empty inputs, union grouping, and formatting options in toFlat / toFieldErrors', () => {
+    expect(toFlat([])).toEqual({ root: [], nested: {} });
+    expect(toFieldErrors([])).toEqual({});
+
+    const sameKeyUnion: ValiIssueLike = {
+      kind: 'schema',
+      type: 'union',
+      input: null,
+      expected: 'Object',
+      received: 'Object',
+      message: 'union failed',
+      path: [{ type: 'object', origin: 'value', input: {}, key: 'id', value: null }],
+      issues: [
+        {
+          kind: 'validation',
+          type: 'min_length',
+          input: 'a',
+          expected: '>=3',
+          received: '1',
+          message: 'too short',
+          path: [{ type: 'object', origin: 'value', input: {}, key: 'id', value: 'a' }],
+        },
+        {
+          kind: 'validation',
+          type: 'uuid',
+          input: 'a',
+          expected: null,
+          received: '"a"',
+          message: 'invalid uuid',
+          path: [{ type: 'object', origin: 'value', input: {}, key: 'id', value: 'a' }],
+        },
+      ],
+    };
+    expect(toFlat([sameKeyUnion], { capitalize: false })).toEqual({
+      root: [],
+      nested: { id: ['too short or invalid uuid'] },
+    });
+
+    const diffKeyUnion = v.union([v.object({ a: v.string() }), v.object({ b: v.number() })]);
+    const diffRes = v.safeParse(diffKeyUnion, { a: 1 });
+    expect(diffRes.success).toBe(false);
+    if (!diffRes.success) {
+      expect(toFieldErrors(diffRes.issues, { pathFormat: 'pointer' })).toEqual({
+        '/a': ['Invalid type: Expected string but received number'],
+        '/b': ['Invalid key: Expected "b" but received undefined'],
+      });
+    }
+
+    const dupes: ValiIssueLike[] = [
+      {
+        kind: 'validation',
+        type: 'check',
+        input: 1,
+        expected: null,
+        received: '1',
+        message: 'same',
+      },
+      {
+        kind: 'validation',
+        type: 'check',
+        input: 1,
+        expected: null,
+        received: '1',
+        message: 'same',
+      },
+    ];
+    expect(toFlat(dupes, { deduplicate: false }).root).toEqual(['Same', 'Same']);
+    expect(toFlat(dupes, { deduplicate: true }).root).toEqual(['Same']);
   });
 });

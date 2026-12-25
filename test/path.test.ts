@@ -116,4 +116,64 @@ describe('formatPath', () => {
     expect(formatPath(path, 'dot')).toBe('root[Symbol(custom)][<unknown>]');
     expect(formatPath(path, 'pointer')).toBe('/root/Symbol(custom)/<unknown>');
   });
+
+  it('formats tuple errors, numeric object keys, bigint keys, and escaped symbol pointers', () => {
+    const TupleSchema = v.tuple([v.string(), v.number()]);
+    const tupleRes = v.safeParse(TupleSchema, ['ok', 'bad']);
+    expect(fromResult(tupleRes)?.message).toBe(
+      'Validation error: Invalid type: Expected number but received string at "[1]"',
+    );
+
+    const numericKeyPath: IssuePathItemLike[] = [
+      { type: 'object', origin: 'value', input: {}, key: 'obj', value: {} },
+      { type: 'object', origin: 'value', input: {}, key: '0', value: 1 },
+    ];
+    expect(formatPath(numericKeyPath, 'dot')).toBe('obj["0"]');
+    expect(formatPath(numericKeyPath, 'pointer')).toBe('/obj/0');
+
+    const bigintPath: IssuePathItemLike[] = [
+      { type: 'map', origin: 'value', input: new Map(), key: BigInt(42), value: 'x' },
+    ];
+    expect(formatPath(bigintPath, 'dot')).toBe('[42]');
+    expect(formatPath(bigintPath, 'bracket')).toBe('[42]');
+    expect(formatPath(bigintPath, 'pointer')).toBe('/42');
+
+    const escapedSymPath: IssuePathItemLike[] = [
+      { type: 'unknown', origin: 'value', input: {}, key: Symbol('a/b~c'), value: 1 },
+    ];
+    expect(formatPath(escapedSymPath, 'pointer')).toBe('/Symbol(a~1b~0c)');
+
+    const nullKeyPath: IssuePathItemLike[] = [
+      { type: 'unknown', origin: 'value', input: {}, key: null, value: 1 },
+    ];
+    expect(formatPath(nullKeyPath, 'dot')).toBe('[<unknown>]');
+    expect(formatPath(nullKeyPath, 'pointer')).toBe('/<unknown>');
+  });
+
+  it('handles NaN inside Set and missing Set element fallback', () => {
+    const nanSet = new Set([1, Number.NaN, 3]);
+    const nanPath: IssuePathItemLike[] = [
+      { type: 'set', origin: 'value', input: nanSet, key: null, value: Number.NaN },
+    ];
+    expect(formatPath(nanPath, 'dot')).toBe('[1]');
+    expect(formatPath(nanPath, 'pointer')).toBe('/1');
+
+    const missingPath: IssuePathItemLike[] = [
+      { type: 'set', origin: 'value', input: new Set(['a']), key: null, value: 'missing' },
+    ];
+    expect(formatPath(missingPath, 'dot')).toBe('[*]');
+    expect(formatPath(missingPath, 'pointer')).toBe('/-');
+  });
+
+  it('formats deeply nested object -> array -> map -> set paths', () => {
+    const deep: IssuePathItemLike[] = [
+      { type: 'object', origin: 'value', input: {}, key: 'orgs', value: [] },
+      { type: 'array', origin: 'value', input: [], key: 0, value: new Map() },
+      { type: 'map', origin: 'value', input: new Map(), key: 'tags', value: new Set() },
+      { type: 'set', origin: 'value', input: new Set(['ok', 'x']), key: null, value: 'x' },
+    ];
+    expect(formatPath(deep, 'dot')).toBe('orgs[0]["tags"][1]');
+    expect(formatPath(deep, 'bracket')).toBe('["orgs"][0]["tags"][1]');
+    expect(formatPath(deep, 'pointer')).toBe('/orgs/0/tags/1');
+  });
 });

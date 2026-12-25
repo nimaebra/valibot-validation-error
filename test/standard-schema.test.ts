@@ -48,4 +48,17 @@ describe('standard-schema subpath', () => {
       'user.tags[0][Symbol(id)]': ['Must be non-empty'],
     });
   });
+
+  it('handles pure non-Valibot Standard Schema results cleanly', () => {
+    expect(fromStandardResult({ value: 123 })).toBeNull();
+
+    const err = fromStandardResult({
+      issues: [
+        { message: 'required' },
+        { message: 'must be integer', path: [{ key: 'items' }, 2, 'qty'] },
+      ],
+    });
+    expect(err?.message).toBe('Validation error: Required; Must be integer at "items[2].qty"');
+    expect(err?.details).toHaveLength(2);
+  });
 });

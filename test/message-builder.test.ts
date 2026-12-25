@@ -158,4 +158,34 @@ describe('createMessageBuilder', () => {
       `"Validation error: Invalid length: Expected >=3 but received 2 at "username"; Invalid email at "email"; Invalid length: Expected >=12 but received 7 at "password"; Invalid type: Expected "application/json" but received string at "meta[\"content-type\"]""`,
     );
   });
+
+  it('handles edge-case maxIssuesInMessage values and empty custom formatPath', () => {
+    const issues = [
+      makeIssue({
+        message: 'err 1',
+        path: [{ type: 'object', origin: 'value', input: {}, key: 'a', value: 1 }],
+      }),
+      makeIssue({ message: 'err 2' }),
+      makeIssue({ message: 'err 3' }),
+    ];
+
+    expect(createMessageBuilder({ maxIssuesInMessage: 0 })(issues)).toBe(
+      'Validation error: ...and 3 more issues',
+    );
+    expect(createMessageBuilder({ maxIssuesInMessage: -5, showOverflowCount: false })(issues)).toBe(
+      'Validation error',
+    );
+    expect(createMessageBuilder({ maxIssuesInMessage: 2.9 })(issues)).toBe(
+      'Validation error: Err 1 at "a"; Err 2; ...and 1 more issue',
+    );
+    expect(createMessageBuilder({ maxIssuesInMessage: Number.POSITIVE_INFINITY })(issues)).toBe(
+      'Validation error: Err 1 at "a"; Err 2; Err 3',
+    );
+    expect(createMessageBuilder({ formatPath: () => '' })(issues)).toBe(
+      'Validation error: Err 1; Err 2; Err 3',
+    );
+    expect(createMessageBuilder({ formatPath: () => undefined })(issues)).toBe(
+      'Validation error: Err 1; Err 2; Err 3',
+    );
+  });
 });

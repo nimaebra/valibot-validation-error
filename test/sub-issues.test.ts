@@ -120,4 +120,61 @@ describe('sub-issues (union / variant / intersect)', () => {
       'Validation error: First rule failed; Second rule failed',
     );
   });
+
+  it('respects maxUnionDepth, deduplicates identical union branches, and handles nested variants', () => {
+    const inner: ValiIssueLike = {
+      kind: 'schema',
+      type: 'union',
+      input: {},
+      expected: 'Object',
+      received: 'Object',
+      message: 'inner union',
+      issues: [
+        {
+          kind: 'validation',
+          type: 'check',
+          input: 1,
+          expected: null,
+          received: '1',
+          message: 'deep leaf',
+        },
+      ],
+    };
+    const outer: ValiIssueLike = {
+      kind: 'schema',
+      type: 'union',
+      input: {},
+      expected: 'Object',
+      received: 'Object',
+      message: 'outer union',
+      issues: [inner, inner],
+    };
+
+    expect(fromIssues([outer], { maxUnionDepth: 1 }).message).toBe('Validation error: Inner union');
+    expect(fromIssues([outer], { deduplicate: true }).message).toBe('Validation error: Deep leaf');
+    expect(fromIssues([outer], { deduplicate: false }).message).toBe(
+      'Validation error: Deep leaf or Deep leaf',
+    );
+
+    const NestedVariant = v.object({
+      event: v.variant('kind', [
+        v.object({ kind: v.literal('click'), x: v.number() }),
+        v.object({ kind: v.literal('key'), code: v.string() }),
+      ]),
+    });
+    const variantRes = v.safeParse(NestedVariant, { event: { kind: 'click', x: 'bad' } });
+    expect(fromResult(variantRes)?.message).toBe(
+      'Validation error: Invalid type: Expected number but received string at "event.x"',
+    );
+
+    const transformIssue: ValiIssueLike = {
+      kind: 'transformation',
+      type: 'transform',
+      input: 'abc',
+      expected: null,
+      received: '"abc"',
+      message: 'transform failed',
+    };
+    expect(fromIssues([transformIssue]).message).toBe('Validation error: Transform failed');
+  });
 });

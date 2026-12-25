@@ -91,4 +91,30 @@ describe('i18n subpath', () => {
     const builder = createLocalizedMessageBuilder('es-ES', { prefix: 'Solicitud inválida' });
     expect(builder(res.issues)).toBe('Solicitud inválida: mínimo 3 caracteres en "tag"');
   });
+
+  it('provides singular and plural overflow summaries and unionSeparators for all 8 locales', () => {
+    const expected: Record<SupportedLocale, { one: string; three: string; union: string }> = {
+      en: { one: '...and 1 more issue', three: '...and 3 more issues', union: ' or ' },
+      de: { one: '...und 1 weiterer Fehler', three: '...und 3 weitere Fehler', union: ' oder ' },
+      es: { one: '...y 1 error más', three: '...y 3 errores más', union: ' o ' },
+      fr: { one: '...et 1 autre erreur', three: '...et 3 autres erreurs', union: ' ou ' },
+      pt: { one: '...e mais 1 erro', three: '...e mais 3 erros', union: ' ou ' },
+      ja: { one: '…他1件のエラー', three: '…他3件のエラー', union: ' または ' },
+      zh: { one: '…以及另外 1 个错误', three: '…以及另外 3 个错误', union: ' 或 ' },
+      fa: { one: '… و 1 مورد دیگر', three: '… و 3 مورد دیگر', union: ' یا ' },
+    };
+
+    for (const [locale, exp] of Object.entries(expected)) {
+      const preset = getLocalePreset(locale);
+      expect(typeof preset.showOverflowCount).toBe('function');
+      if (typeof preset.showOverflowCount === 'function') {
+        expect(preset.showOverflowCount(1)).toBe(exp.one);
+        expect(preset.showOverflowCount(3)).toBe(exp.three);
+      }
+      expect(preset.unionSeparator).toBe(exp.union);
+    }
+
+    expect(getLocalePreset('')).toBe(en);
+    expect(getLocalePreset('   ')).toBe(en);
+  });
 });

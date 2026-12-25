@@ -57,6 +57,7 @@ export function expandIssues(
     if (INTERSECT_TYPES.has(issue.type)) {
       seen.add(issue);
       const expanded = expandIssues(children, strategy, maxDepth, depth + 1, seen);
+      seen.delete(issue);
       for (let j = 0; j < expanded.length; j++) {
         const node = expanded[j];
         if (node) result.push(node);
@@ -73,6 +74,7 @@ export function expandIssues(
       if (strategy === 'flatten') {
         seen.add(issue);
         const expanded = expandIssues(children, strategy, maxDepth, depth + 1, seen);
+        seen.delete(issue);
         for (let j = 0; j < expanded.length; j++) {
           const node = expanded[j];
           if (node) result.push(node);
@@ -93,6 +95,7 @@ export function expandIssues(
         if (!child) continue;
         branches.push(expandIssues([child], strategy, maxDepth, depth + 1, seen));
       }
+      seen.delete(issue);
       result.push({ kind: 'union', parent: issue, branches });
       continue;
     }

@@ -121,4 +121,93 @@ describe('cli subpath', () => {
       );
     }
   });
+
+  it('covers FORCE_COLOR=0, empty NO_COLOR, singular count, formatting options, and maxIssues edges', () => {
+    const emailRes = v.safeParse(v.object({ email: v.pipe(v.string(), v.email()) }), {
+      email: 'secret-val',
+    });
+    expect(emailRes.success).toBe(false);
+    if (emailRes.success) return;
+
+    process.env.FORCE_COLOR = '0';
+    Reflect.deleteProperty(process.env, 'NO_COLOR');
+    expect(formatCliError(emailRes.issues)).not.toContain('\u001b[');
+
+    process.env.FORCE_COLOR = '1';
+    process.env.NO_COLOR = '';
+    expect(formatCliError(emailRes.issues)).toContain('\u001b[');
+
+    expect(formatCliError(emailRes.issues, { colors: false })).toBe(
+      ['✖ Validation failed (1 issue)', '  • email: Invalid email'].join('\n'),
+    );
+
+    expect(
+      formatCliError(emailRes.issues, {
+        colors: false,
+        indent: '    ',
+        bullet: '-',
+        pathFormat: 'pointer',
+        includeReceived: true,
+        capitalize: false,
+      }),
+    ).toBe(
+      ['✖ Validation failed (1 issue)', '    - /email: Invalid email: Received "secret-val"'].join(
+        '\n',
+      ),
+    );
+
+    expect(
+      formatCliError(emailRes.issues, {
+        colors: false,
+        formatPath: () => 'EMAIL',
+      }),
+    ).toBe(['✖ Validation failed (1 issue)', '  • EMAIL: Invalid email'].join('\n'));
+
+    const dupes = [emailRes.issues[0], emailRes.issues[0]];
+    expect(formatCliError(dupes, { colors: false, deduplicate: false })).toBe(
+      [
+        '✖ Validation failed (2 issues)',
+        '  • email: Invalid email',
+        '  • email: Invalid email',
+      ].join('\n'),
+    );
+
+    expect(formatCliError(dupes, { colors: false, deduplicate: false, maxIssues: 0 })).toBe(
+      ['✖ Validation failed (2 issues)', '  ...and 2 more issues'].join('\n'),
+    );
+
+    expect(
+      formatCliError(dupes, {
+        colors: false,
+        deduplicate: false,
+        maxIssues: 1,
+        showOverflowCount: false,
+      }),
+    ).toBe(['✖ Validation failed (2 issues)', '  • email: Invalid email'].join('\n'));
+
+    expect(
+      formatCliError(dupes, {
+        colors: false,
+        deduplicate: false,
+        maxIssues: 1,
+        showOverflowCount: (n) => `(+${n} hidden)`,
+      }),
+    ).toBe(
+      ['✖ Validation failed (2 issues)', '  • email: Invalid email', '  (+1 hidden)'].join('\n'),
+    );
+
+    expect(
+      formatCliError(dupes, {
+        colors: false,
+        deduplicate: false,
+        maxIssues: Number.POSITIVE_INFINITY,
+      }),
+    ).toBe(
+      [
+        '✖ Validation failed (2 issues)',
+        '  • email: Invalid email',
+        '  • email: Invalid email',
+      ].join('\n'),
+    );
+  });
 });

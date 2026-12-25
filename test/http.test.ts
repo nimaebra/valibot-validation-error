@@ -82,4 +82,31 @@ describe('http subpath (RFC 9457 Problem Details)', () => {
       },
     ]);
   });
+
+  it('handles empty arrays, nested unions, includeReceived, capitalize, prefix, and truncation', () => {
+    expect(toProblemDetails([])).toEqual({
+      type: 'about:blank',
+      title: 'Validation Failed',
+      status: 400,
+      detail: '',
+      errors: [],
+    });
+
+    const UnionSchema = v.union([v.object({ a: v.string() }), v.object({ b: v.number() })]);
+    const res = v.safeParse(UnionSchema, { a: 123 });
+    expect(res.success).toBe(false);
+    if (res.success) return;
+
+    const problem = toProblemDetails(res.issues, {
+      prefix: 'Bad request',
+      includeReceived: true,
+      capitalize: false,
+      maxIssuesInMessage: 1,
+    });
+    expect(problem.detail).toContain('Bad request: ');
+    expect(problem.detail).toContain('but received 123');
+    expect(problem.errors).toHaveLength(2);
+    expect(problem.errors[0]?.pointer).toBe('/a');
+    expect(problem.errors[1]?.pointer).toBe('/b');
+  });
 });

@@ -1,6 +1,9 @@
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { navigate, useRoute } from '@/lib/router';
+import { cn } from 'cn';
 import { Github, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
-import { navigate, useRoute } from '../lib/router';
 import { SearchModal } from './SearchModal';
 
 interface LayoutProps {
@@ -18,8 +21,18 @@ export function Layout({ children }: LayoutProps) {
   const [dark, setDark] = useState(() =>
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false,
   );
+  const [scrolled, setScrolled] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isHome = path === '/' || path === '';
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -49,9 +62,16 @@ export function Layout({ children }: LayoutProps) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--canvas)] text-[var(--ink)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--canvas)]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <header
+        className={cn(
+          'sticky top-0 z-40 transition-colors duration-200',
+          isHome && !scrolled
+            ? 'border-b border-transparent bg-transparent'
+            : 'border-b border-border bg-background/90 backdrop-blur-md',
+        )}
+      >
+        <div className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <button
               type="button"
@@ -59,112 +79,116 @@ export function Layout({ children }: LayoutProps) {
                 setMobileMenuOpen(false);
                 navigate('/');
               }}
-              className="flex cursor-pointer items-center gap-2.5 text-left"
+              className="flex cursor-pointer items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--surface)] font-mono text-xs font-semibold text-[var(--accent)]">
+              <span className="flex size-7 items-center justify-center rounded-md bg-primary font-mono text-xs font-semibold text-primary-foreground">
                 v!
               </span>
-              <span className="font-semibold tracking-tight text-[14.5px] text-[var(--ink)]">
+              <span className="shrink-0 whitespace-nowrap text-sm font-bold tracking-tight text-foreground sm:text-[15.5px]">
                 valibot-validation-error
-              </span>
-              <span className="hidden rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--ink-muted)] sm:inline-block">
-                v1.1.0
               </span>
             </button>
 
             <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
               {NAV_LINKS.map((item) => (
-                <button
+                <Button
                   key={item.path}
                   type="button"
+                  variant={isActive(item.path) ? 'secondary' : 'ghost'}
+                  size="sm"
                   onClick={() => navigate(item.path)}
-                  className={`cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                    isActive(item.path)
-                      ? 'bg-[var(--surface-subtle)] text-[var(--ink)]'
-                      : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]'
-                  }`}
                 >
                   {item.label}
-                </button>
+                </Button>
               ))}
             </nav>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setSearchOpen(true)}
-              className="hidden cursor-pointer items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)] sm:flex"
+              className="hidden text-muted-foreground sm:inline-flex"
               aria-label="Search documentation"
             >
-              <Search className="h-3.5 w-3.5" />
-              <span>Search docs...</span>
-              <kbd className="rounded border border-[var(--border)] bg-[var(--surface-subtle)] px-1 font-mono text-[10px]">
+              <Search data-icon="inline-start" />
+              <span>Search docs</span>
+              <kbd className="ml-2 rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
                 ⌘K
               </kbd>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="icon-sm"
               onClick={() => setSearchOpen(true)}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] sm:hidden"
+              className="sm:hidden"
               aria-label="Search documentation"
             >
-              <Search className="h-4 w-4" />
-            </button>
+              <Search />
+            </Button>
 
-            <a
-              href="https://github.com/nimaebra/valibot-validation-error"
-              target="_blank"
-              rel="noreferrer"
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
-              aria-label="GitHub repository"
-            >
-              <Github className="h-4 w-4" />
-            </a>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              nativeButton={false}
+              render={
+                <a
+                  href="https://github.com/nimaebra/valibot-validation-error"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="GitHub repository"
+                >
+                  <Github />
+                </a>
+              }
+            />
 
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-sm"
               onClick={toggleTheme}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
               aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
             >
-              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+              {dark ? <Sun /> : <Moon />}
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-sm"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] md:hidden"
+              className="md:hidden"
               aria-label="Toggle navigation menu"
             >
-              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
+              {mobileMenuOpen ? <X /> : <Menu />}
+            </Button>
           </div>
         </div>
 
         {mobileMenuOpen && (
           <nav
-            className="border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 md:hidden"
+            className="border-t border-border bg-background px-4 py-3 md:hidden"
             aria-label="Mobile navigation"
           >
             <div className="flex flex-col gap-1">
               {NAV_LINKS.map((item) => (
-                <button
+                <Button
                   key={item.path}
                   type="button"
+                  variant={isActive(item.path) ? 'secondary' : 'ghost'}
+                  className="justify-start"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     navigate(item.path);
                   }}
-                  className={`cursor-pointer rounded-md px-3 py-2 text-left text-sm font-medium ${
-                    isActive(item.path)
-                      ? 'bg-[var(--surface-subtle)] text-[var(--ink)]'
-                      : 'text-[var(--ink-secondary)]'
-                  }`}
                 >
                   {item.label}
-                </button>
+                </Button>
               ))}
             </div>
           </nav>
@@ -173,25 +197,26 @@ export function Layout({ children }: LayoutProps) {
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-[var(--ink-muted)] sm:flex-row sm:items-center sm:px-6">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="font-mono text-[var(--ink-secondary)]">valibot-validation-error</span>
+      <footer className="bg-background">
+        <Separator />
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-6">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <span className="font-mono font-medium text-foreground">valibot-validation-error</span>
             <span>MIT License</span>
             <span>Zero runtime dependencies</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             <button
               type="button"
               onClick={() => navigate('/docs/getting-started')}
-              className="cursor-pointer hover:text-[var(--ink)]"
+              className="cursor-pointer transition-colors hover:text-foreground"
             >
-              Documentation
+              Docs
             </button>
             <button
               type="button"
               onClick={() => navigate('/playground')}
-              className="cursor-pointer hover:text-[var(--ink)]"
+              className="cursor-pointer transition-colors hover:text-foreground"
             >
               Playground
             </button>
@@ -199,7 +224,7 @@ export function Layout({ children }: LayoutProps) {
               href="https://www.npmjs.com/package/valibot-validation-error"
               target="_blank"
               rel="noreferrer"
-              className="hover:text-[var(--ink)]"
+              className="transition-colors hover:text-foreground"
             >
               npm
             </a>
@@ -207,7 +232,7 @@ export function Layout({ children }: LayoutProps) {
               href="https://github.com/nimaebra/valibot-validation-error"
               target="_blank"
               rel="noreferrer"
-              className="hover:text-[var(--ink)]"
+              className="transition-colors hover:text-foreground"
             >
               GitHub
             </a>

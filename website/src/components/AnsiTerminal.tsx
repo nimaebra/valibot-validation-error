@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import type { CSSProperties, ReactNode } from 'react';
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional ANSI SGR parser
@@ -10,14 +11,14 @@ interface StyleState {
 }
 
 const ANSI_COLORS: Record<number, string> = {
-  31: '#f87171', // red
-  32: '#34d399', // green
-  33: '#fbbf24', // yellow
-  34: '#60a5fa', // blue
-  35: '#c084fc', // magenta
-  36: '#22d3ee', // cyan
-  37: '#e5e7eb', // white
-  90: '#9ca3af', // bright black / gray
+  31: '#f87171',
+  32: '#34d399',
+  33: '#fbbf24',
+  34: '#60a5fa',
+  35: '#c084fc',
+  36: '#22d3ee',
+  37: '#e5e7eb',
+  90: '#9ca3af',
 };
 
 function renderAnsi(text: string): ReactNode[] {
@@ -81,30 +82,25 @@ interface AnsiTerminalProps {
   title?: string;
 }
 
-export function AnsiTerminal({
-  output,
-  className = '',
-  title = 'terminal — stderr',
-}: AnsiTerminalProps) {
+export function AnsiTerminal({ output, className = '', title = 'stderr' }: AnsiTerminalProps) {
   return (
     <div
-      className={`overflow-hidden rounded-lg border border-slate-800 bg-[#0b1016] text-slate-100 ${className}`}
+      className={cn(
+        'min-w-0 max-w-full overflow-hidden rounded-lg border border-border bg-[#0b1016] text-slate-100',
+        className,
+      )}
     >
       <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-2 text-xs text-slate-400">
-        <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-          <span className="ml-2 font-mono text-[11.5px]">{title}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="size-2.5 shrink-0 rounded-full bg-rose-500/80" />
+          <span className="size-2.5 shrink-0 rounded-full bg-amber-400/80" />
+          <span className="size-2.5 shrink-0 rounded-full bg-emerald-400/80" />
+          <span className="ml-1.5 truncate font-mono text-xs">{title}</span>
         </div>
-        <span className="font-mono text-[11px] text-slate-500">ANSI SGR</span>
+        <span className="shrink-0 font-mono text-xs text-slate-500">ANSI</span>
       </div>
       <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed">
-        {output ? (
-          renderAnsi(output)
-        ) : (
-          <span className="text-emerald-400">✓ Validation passed</span>
-        )}
+        {output ? renderAnsi(output) : <span className="text-emerald-400">Validation passed</span>}
       </pre>
     </div>
   );

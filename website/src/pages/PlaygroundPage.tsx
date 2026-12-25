@@ -1,19 +1,26 @@
+import { AnsiTerminal } from '@/components/AnsiTerminal';
+import { CodeBlock } from '@/components/CodeBlock';
+import { CodeEditor } from '@/components/CodeEditor';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import {
-  AlertCircle,
-  Check,
-  CheckCircle2,
-  RotateCcw,
-  Share2,
-  SlidersHorizontal,
-  Sparkles,
-} from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnsiTerminal } from '../components/AnsiTerminal';
-import { CodeBlock } from '../components/CodeBlock';
-import { useRoute } from '../lib/router';
-import { decodePlaygroundState, encodePlaygroundState } from '../lib/share';
-import { generateUsageCode } from '../playground/codegen';
-import { PLAYGROUND_PRESETS } from '../playground/presets';
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useRoute } from '@/lib/router';
+import { decodePlaygroundState, encodePlaygroundState } from '@/lib/share';
+import { generateUsageCode } from '@/playground/codegen';
+import { PLAYGROUND_PRESETS } from '@/playground/presets';
 import {
   DEFAULT_PLAYGROUND_OPTIONS,
   type PathFormatOption,
@@ -22,16 +29,25 @@ import {
   type SupportedLocaleOption,
   type UnionStrategyOption,
   type WorkerEvalResponse,
-} from '../playground/types';
+} from '@/playground/types';
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  RotateCcw,
+  Share2,
+  SlidersHorizontal,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const OUTPUT_TABS: Array<{ id: PlaygroundOutputTab; label: string }> = [
   { id: 'string', label: 'String' },
   { id: 'fields', label: 'Field Errors' },
   { id: 'nested', label: 'Nested Tree' },
-  { id: 'http', label: 'RFC 9457 HTTP' },
-  { id: 'cli', label: 'CLI Terminal' },
-  { id: 'raw', label: 'Raw Valibot' },
-  { id: 'code', label: 'Generated Code' },
+  { id: 'http', label: 'RFC 9457' },
+  { id: 'cli', label: 'CLI' },
+  { id: 'raw', label: 'Raw Issues' },
+  { id: 'code', label: 'Code' },
 ];
 
 const LOCALES: SupportedLocaleOption[] = ['en', 'de', 'es', 'fr', 'pt', 'ja', 'zh', 'fa'];
@@ -119,7 +135,6 @@ export function PlaygroundPage() {
     };
   }, [mountWorker]);
 
-  // Apply preset when navigating via Examples -> Open in Playground while already on page
   useEffect(() => {
     if (hash.startsWith('#preset=')) {
       const id = hash.slice(8);
@@ -134,7 +149,6 @@ export function PlaygroundPage() {
     }
   }, [hash]);
 
-  // Debounced sandboxed evaluation with 500ms watchdog
   useEffect(() => {
     const debounce = window.setTimeout(() => {
       const worker = workerRef.current ?? mountWorker();
@@ -205,96 +219,91 @@ export function PlaygroundPage() {
     setOptions((prev) => ({ ...prev, [key]: value }));
   };
 
+  const presetLabel =
+    presetId === 'custom'
+      ? 'Custom / Shared'
+      : (PLAYGROUND_PRESETS.find((p) => p.id === presetId)?.name ?? 'Select preset');
+
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">
       {/* Toolbar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[var(--accent)]" />
-            <h1 className="text-base font-bold tracking-tight text-[var(--ink)]">Playground</h1>
-          </div>
+          <h1 className="text-base font-bold tracking-tight text-foreground">Playground</h1>
 
-          <select
+          <Select
             value={presetId}
-            onChange={(e) => {
-              if (e.target.value !== 'custom') applyPreset(e.target.value);
+            onValueChange={(value) => {
+              if (value && value !== 'custom') applyPreset(value);
             }}
-            aria-label="Choose playground preset"
-            className="cursor-pointer rounded-md border border-[var(--border-strong)] bg-[var(--canvas)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)]"
           >
-            {presetId === 'custom' && <option value="custom">Custom / Shared</option>}
-            {PLAYGROUND_PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="w-60" aria-label="Choose playground preset">
+              <SelectValue>{presetLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {presetId === 'custom' && <SelectItem value="custom">Custom / Shared</SelectItem>}
+                {PLAYGROUND_PRESETS.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
 
           {evalState?.ok && (
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11.5px] font-medium ${
-                evalState.valid
-                  ? 'bg-[var(--emerald-soft)] text-[var(--emerald)]'
-                  : 'bg-[var(--danger-soft)] text-[var(--danger)]'
-              }`}
+            <Badge
+              variant={evalState.valid ? 'secondary' : 'destructive'}
+              className="gap-1.5 font-mono"
             >
               {evalState.valid ? (
                 <>
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Valid ({evalState.durationMs}ms)
+                  <CheckCircle2 />
+                  <span>Valid ({evalState.durationMs}ms)</span>
                 </>
               ) : (
                 <>
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  {evalState.issueCount} {evalState.issueCount === 1 ? 'issue' : 'issues'} (
-                  {evalState.durationMs}ms)
+                  <AlertCircle />
+                  <span>
+                    {evalState.issueCount} {evalState.issueCount === 1 ? 'issue' : 'issues'} (
+                    {evalState.durationMs}ms)
+                  </span>
                 </>
               )}
-            </span>
+            </Badge>
           )}
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant={showOptions ? 'secondary' : 'outline'}
+            size="sm"
             onClick={() => setShowOptions((v) => !v)}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-              showOptions
-                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                : 'border-[var(--border)] bg-[var(--canvas)] text-[var(--ink-secondary)]'
-            }`}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <SlidersHorizontal data-icon="inline-start" />
             <span>Options</span>
-          </button>
+          </Button>
 
-          <button
-            type="button"
-            onClick={resetPreset}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
+          <Button type="button" variant="outline" size="sm" onClick={resetPreset}>
+            <RotateCcw data-icon="inline-start" />
             <span>Reset</span>
-          </button>
+          </Button>
 
-          <button
-            type="button"
-            onClick={handleShare}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] dark:text-slate-950"
-          >
+          <Button type="button" size="sm" onClick={handleShare}>
             {copiedShare ? (
               <>
-                <Check className="h-3.5 w-3.5" />
+                <Check data-icon="inline-start" />
                 <span>Link copied</span>
               </>
             ) : (
               <>
-                <Share2 className="h-3.5 w-3.5" />
+                <Share2 data-icon="inline-start" />
                 <span>Share</span>
               </>
             )}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -302,257 +311,271 @@ export function PlaygroundPage() {
       <div className="grid gap-4 lg:grid-cols-12">
         {/* Editors Pane */}
         <div
-          className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] ${
+          className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card ${
             showOptions ? 'lg:col-span-4' : 'lg:col-span-6'
           }`}
         >
-          <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2">
-            <div className="flex gap-1">
-              <button
-                type="button"
-                onClick={() => setEditorTab('schema')}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  editorTab === 'schema'
-                    ? 'bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--border-strong)]'
-                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-                }`}
-              >
-                Schema (Valibot v1)
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditorTab('input')}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  editorTab === 'input'
-                    ? 'bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--border-strong)]'
-                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-                }`}
-              >
-                Input JSON
-              </button>
-            </div>
+          <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-3 py-2">
+            <Tabs
+              value={editorTab}
+              onValueChange={(value) => setEditorTab(value as 'schema' | 'input')}
+            >
+              <TabsList>
+                <TabsTrigger value="schema">Schema (v1)</TabsTrigger>
+                <TabsTrigger value="input">Input JSON</TabsTrigger>
+              </TabsList>
+            </Tabs>
             {editorTab === 'input' && (
-              <button
-                type="button"
-                onClick={formatInputJson}
-                className="cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--surface)] hover:text-[var(--ink)]"
-              >
+              <Button type="button" variant="ghost" size="xs" onClick={formatInputJson}>
                 Format JSON
-              </button>
+              </Button>
             )}
           </div>
 
-          <div className="relative flex-1 bg-[var(--code-bg)]">
-            {editorTab === 'schema' ? (
-              <textarea
-                aria-label="Valibot schema editor"
-                value={schema}
-                onChange={(e) => {
-                  setPresetId('custom');
-                  setSchema(e.target.value);
-                }}
-                spellCheck={false}
-                className="h-[460px] w-full resize-y bg-transparent p-4 font-mono text-[13px] leading-relaxed text-[var(--code-ink)] focus:outline-none"
-              />
-            ) : (
-              <textarea
-                aria-label="Input JSON editor"
-                value={input}
-                onChange={(e) => {
-                  setPresetId('custom');
-                  setInput(e.target.value);
-                }}
-                spellCheck={false}
-                className="h-[460px] w-full resize-y bg-transparent p-4 font-mono text-[13px] leading-relaxed text-[var(--code-ink)] focus:outline-none"
-              />
-            )}
-          </div>
+          {editorTab === 'schema' ? (
+            <CodeEditor
+              ariaLabel="Valibot schema editor"
+              language="typescript"
+              value={schema}
+              onChange={(val) => {
+                setPresetId('custom');
+                setSchema(val);
+              }}
+            />
+          ) : (
+            <CodeEditor
+              ariaLabel="Input JSON editor"
+              language="json"
+              value={input}
+              onChange={(val) => {
+                setPresetId('custom');
+                setInput(val);
+              }}
+            />
+          )}
 
-          <div className="border-t border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2 text-[11px] text-[var(--ink-muted)]">
-            Executed inside an isolated Web Worker with a 500ms timeout guard. Variable{' '}
-            <code className="font-mono text-[var(--ink-secondary)]">v</code> is real Valibot v1.
+          <div className="border-t border-border bg-muted/40 px-3.5 py-2 text-xs text-muted-foreground">
+            Sandboxed Web Worker with 500ms timeout guard. Variable{' '}
+            <code className="font-mono text-foreground">v</code> is Valibot v1.
           </div>
         </div>
 
         {/* Options Rail */}
         {showOptions && (
-          <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] lg:col-span-3">
-            <div className="border-b border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-xs font-semibold text-[var(--ink)]">
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-3">
+            <div className="border-b border-border bg-muted/40 px-4 py-2.5 text-sm font-semibold text-foreground">
               Formatting Options
             </div>
-            <div className="max-h-[520px] space-y-3.5 overflow-y-auto p-3.5 text-xs">
-              <label className="block">
-                <span className="mb-1 block font-medium text-[var(--ink-secondary)]">locale</span>
-                <select
-                  value={options.locale}
-                  onChange={(e) => updateOpt('locale', e.target.value as SupportedLocaleOption)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--canvas)] px-2 py-1 font-mono text-xs text-[var(--ink)]"
-                >
-                  {LOCALES.map((loc) => (
-                    <option key={loc} value={loc}>
-                      {loc}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            <ScrollArea className="h-[520px]">
+              <div className="p-4">
+                <FieldGroup className="gap-4">
+                  <Field>
+                    <FieldLabel htmlFor="opt-locale">locale</FieldLabel>
+                    <Select
+                      value={options.locale}
+                      onValueChange={(val) => {
+                        if (val) updateOpt('locale', val as SupportedLocaleOption);
+                      }}
+                    >
+                      <SelectTrigger id="opt-locale" className="w-full font-mono">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {LOCALES.map((loc) => (
+                            <SelectItem key={loc} value={loc} className="font-mono">
+                              {loc}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
 
-              <label className="block">
-                <span className="mb-1 block font-medium text-[var(--ink-secondary)]">prefix</span>
-                <input
-                  type="text"
-                  value={options.prefix}
-                  onChange={(e) => updateOpt('prefix', e.target.value)}
-                  placeholder="(locale default / omit)"
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--canvas)] px-2 py-1 font-mono text-xs text-[var(--ink)]"
-                />
-              </label>
-
-              <label className="block">
-                <span className="mb-1 block font-medium text-[var(--ink-secondary)]">
-                  pathFormat
-                </span>
-                <select
-                  value={options.pathFormat}
-                  onChange={(e) => updateOpt('pathFormat', e.target.value as PathFormatOption)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--canvas)] px-2 py-1 font-mono text-xs text-[var(--ink)]"
-                >
-                  <option value="dot">dot</option>
-                  <option value="bracket">bracket</option>
-                  <option value="pointer">pointer (RFC 6901)</option>
-                </select>
-              </label>
-
-              <label className="block">
-                <span className="mb-1 block font-medium text-[var(--ink-secondary)]">
-                  unionStrategy
-                </span>
-                <select
-                  value={options.unionStrategy}
-                  onChange={(e) =>
-                    updateOpt('unionStrategy', e.target.value as UnionStrategyOption)
-                  }
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--canvas)] px-2 py-1 font-mono text-xs text-[var(--ink)]"
-                >
-                  <option value="smart">smart</option>
-                  <option value="parent">parent</option>
-                  <option value="flatten">flatten</option>
-                </select>
-              </label>
-
-              <label className="block">
-                <span className="mb-1 block font-medium text-[var(--ink-secondary)]">
-                  maxIssuesInMessage
-                </span>
-                <input
-                  type="number"
-                  min={1}
-                  max={99}
-                  value={options.maxIssuesInMessage}
-                  onChange={(e) =>
-                    updateOpt('maxIssuesInMessage', Math.max(1, Number(e.target.value) || 1))
-                  }
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--canvas)] px-2 py-1 font-mono text-xs text-[var(--ink)]"
-                />
-              </label>
-
-              <label className="block">
-                <span className="mb-1 block font-medium text-[var(--ink-secondary)]">
-                  redactPaths (comma)
-                </span>
-                <input
-                  type="text"
-                  value={options.redactPathsText}
-                  onChange={(e) => updateOpt('redactPathsText', e.target.value)}
-                  placeholder="password, *.token"
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--canvas)] px-2 py-1 font-mono text-xs text-[var(--ink)]"
-                />
-              </label>
-
-              <div className="space-y-2 border-t border-[var(--border)] pt-3">
-                {(
-                  [
-                    ['includePath', 'includePath'],
-                    ['includeReceived', 'includeReceived'],
-                    ['capitalize', 'capitalize'],
-                    ['deduplicate', 'deduplicate'],
-                    ['cliGroupByPath', 'CLI groupByPath'],
-                    ['cliShowMetadata', 'CLI showMetadata'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <label key={key} className="flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={options[key]}
-                      onChange={(e) => updateOpt(key, e.target.checked)}
-                      className="h-3.5 w-3.5 accent-[var(--accent)]"
+                  <Field>
+                    <FieldLabel htmlFor="opt-prefix">prefix</FieldLabel>
+                    <Input
+                      id="opt-prefix"
+                      type="text"
+                      value={options.prefix}
+                      onChange={(e) => updateOpt('prefix', e.target.value)}
+                      placeholder="(locale default / omit)"
+                      className="font-mono"
                     />
-                    <span className="font-mono text-[11.5px] text-[var(--ink-secondary)]">
-                      {label}
-                    </span>
-                  </label>
-                ))}
-              </div>
+                  </Field>
 
-              <div className="space-y-2 border-t border-[var(--border)] pt-3">
-                <label className="block">
-                  <span className="mb-1 block font-medium text-[var(--ink-secondary)]">
-                    HTTP status
-                  </span>
-                  <input
-                    type="number"
-                    value={options.httpStatus}
-                    onChange={(e) => updateOpt('httpStatus', Number(e.target.value) || 400)}
-                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--canvas)] px-2 py-1 font-mono text-xs text-[var(--ink)]"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-1 block font-medium text-[var(--ink-secondary)]">
-                    HTTP instance
-                  </span>
-                  <input
-                    type="text"
-                    value={options.httpInstance}
-                    onChange={(e) => updateOpt('httpInstance', e.target.value)}
-                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--canvas)] px-2 py-1 font-mono text-xs text-[var(--ink)]"
-                  />
-                </label>
+                  <Field>
+                    <FieldLabel htmlFor="opt-path-format">pathFormat</FieldLabel>
+                    <Select
+                      value={options.pathFormat}
+                      onValueChange={(val) => {
+                        if (val) updateOpt('pathFormat', val as PathFormatOption);
+                      }}
+                    >
+                      <SelectTrigger id="opt-path-format" className="w-full font-mono">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="dot" className="font-mono">
+                            dot
+                          </SelectItem>
+                          <SelectItem value="bracket" className="font-mono">
+                            bracket
+                          </SelectItem>
+                          <SelectItem value="pointer" className="font-mono">
+                            pointer (RFC 6901)
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+
+                  <Field>
+                    <FieldLabel htmlFor="opt-union">unionStrategy</FieldLabel>
+                    <Select
+                      value={options.unionStrategy}
+                      onValueChange={(val) => {
+                        if (val) updateOpt('unionStrategy', val as UnionStrategyOption);
+                      }}
+                    >
+                      <SelectTrigger id="opt-union" className="w-full font-mono">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="smart" className="font-mono">
+                            smart
+                          </SelectItem>
+                          <SelectItem value="parent" className="font-mono">
+                            parent
+                          </SelectItem>
+                          <SelectItem value="flatten" className="font-mono">
+                            flatten
+                          </SelectItem>
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+
+                  <Field>
+                    <FieldLabel htmlFor="opt-max-issues">maxIssuesInMessage</FieldLabel>
+                    <Input
+                      id="opt-max-issues"
+                      type="number"
+                      min={1}
+                      max={99}
+                      value={options.maxIssuesInMessage}
+                      onChange={(e) =>
+                        updateOpt('maxIssuesInMessage', Math.max(1, Number(e.target.value) || 1))
+                      }
+                      className="font-mono"
+                    />
+                  </Field>
+
+                  <Field>
+                    <FieldLabel htmlFor="opt-redact-paths">
+                      redactPaths (comma separated)
+                    </FieldLabel>
+                    <Input
+                      id="opt-redact-paths"
+                      type="text"
+                      value={options.redactPathsText}
+                      onChange={(e) => updateOpt('redactPathsText', e.target.value)}
+                      placeholder="password, *.token"
+                      className="font-mono"
+                    />
+                  </Field>
+
+                  <Separator />
+
+                  <div className="flex flex-col gap-3">
+                    {(
+                      [
+                        ['includePath', 'includePath'],
+                        ['includeReceived', 'includeReceived'],
+                        ['capitalize', 'capitalize'],
+                        ['deduplicate', 'deduplicate'],
+                        ['cliGroupByPath', 'CLI groupByPath'],
+                        ['cliShowMetadata', 'CLI showMetadata'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <Field key={key} orientation="horizontal">
+                        <Checkbox
+                          id={`opt-${key}`}
+                          checked={options[key]}
+                          onCheckedChange={(checked) => updateOpt(key, Boolean(checked))}
+                        />
+                        <FieldLabel
+                          htmlFor={`opt-${key}`}
+                          className="cursor-pointer font-mono text-sm font-normal"
+                        >
+                          {label}
+                        </FieldLabel>
+                      </Field>
+                    ))}
+                  </div>
+
+                  <Separator />
+
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <Field className="col-span-1">
+                      <FieldLabel htmlFor="opt-http-status">Status</FieldLabel>
+                      <Input
+                        id="opt-http-status"
+                        type="number"
+                        value={options.httpStatus}
+                        onChange={(e) => updateOpt('httpStatus', Number(e.target.value) || 400)}
+                        className="font-mono"
+                      />
+                    </Field>
+                    <Field className="col-span-2">
+                      <FieldLabel htmlFor="opt-http-instance">HTTP instance</FieldLabel>
+                      <Input
+                        id="opt-http-instance"
+                        type="text"
+                        value={options.httpInstance}
+                        onChange={(e) => updateOpt('httpInstance', e.target.value)}
+                        className="font-mono"
+                      />
+                    </Field>
+                  </div>
+                </FieldGroup>
               </div>
-            </div>
+            </ScrollArea>
           </div>
         )}
 
         {/* Output Pane */}
         <div
-          className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] ${
+          className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card ${
             showOptions ? 'lg:col-span-5' : 'lg:col-span-6'
           }`}
         >
-          <div className="flex flex-wrap gap-1 border-b border-[var(--border)] bg-[var(--surface-subtle)] px-2.5 py-2">
-            {OUTPUT_TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setOutputTab(t.id)}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                  outputTab === t.id
-                    ? 'bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--border-strong)]'
-                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div className="overflow-x-auto border-b border-border bg-muted/40 px-2.5 py-2">
+            <Tabs
+              value={outputTab}
+              onValueChange={(value) => setOutputTab(value as PlaygroundOutputTab)}
+            >
+              <TabsList>
+                {OUTPUT_TABS.map((t) => (
+                  <TabsTrigger key={t.id} value={t.id}>
+                    {t.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
           </div>
 
           <div className="flex-1 overflow-y-auto p-4">
             {!evalState && (
-              <div className="py-12 text-center text-sm text-[var(--ink-muted)]">
+              <div className="py-12 text-center text-sm text-muted-foreground">
                 Running validator...
               </div>
             )}
 
             {evalState && !evalState.ok && (
-              <div className="rounded-lg border border-[var(--danger)]/40 bg-[var(--danger-soft)] p-4 text-sm text-[var(--danger)]">
+              <div className="rounded-lg border border-destructive/40 bg-destructive-foreground p-4 text-sm text-destructive">
                 <div className="font-semibold">
                   {evalState.stage === 'schema'
                     ? 'Schema error'
@@ -566,40 +589,55 @@ export function PlaygroundPage() {
               </div>
             )}
 
-            {outputTab === 'code' && <CodeBlock title="usage.ts" code={generatedCode} compact />}
+            {outputTab === 'code' && (
+              <CodeBlock title="usage.ts" language="ts" code={generatedCode} compact />
+            )}
 
-            {outputTab !== 'code' && evalState && evalState.ok && evalState.valid && (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 rounded-lg border border-[var(--emerald)]/30 bg-[var(--emerald-soft)] px-3.5 py-2.5 text-sm font-medium text-[var(--emerald)]">
-                  <CheckCircle2 className="h-4 w-4" />
+            {outputTab !== 'code' && evalState?.ok && evalState.valid && (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-2 rounded-lg border border-success/30 bg-success-subtle px-3.5 py-2.5 text-sm font-medium text-success">
+                  <CheckCircle2 className="size-4 shrink-0" />
                   <span>Payload passed validation with 0 issues.</span>
                 </div>
-                <CodeBlock title="result.output" code={evalState.parsedOutput} compact />
+                <CodeBlock
+                  title="result.output"
+                  language="json"
+                  code={evalState.parsedOutput}
+                  compact
+                />
               </div>
             )}
 
-            {outputTab !== 'code' && evalState && evalState.ok && !evalState.valid && (
-              <>
+            {outputTab !== 'code' && evalState?.ok && !evalState.valid && (
+              <div key={outputTab} className="vve-panel-in flex flex-col gap-4">
                 {outputTab === 'string' && (
-                  <CodeBlock title="err.toString()" code={evalState.formattedString} compact />
+                  <CodeBlock
+                    title="err.toString()"
+                    language="text"
+                    code={evalState.formattedString}
+                    compact
+                  />
                 )}
                 {outputTab === 'fields' && (
-                  <div className="space-y-4">
+                  <>
                     <CodeBlock
                       title="toFieldErrors(result.issues)"
+                      language="json"
                       code={JSON.stringify(evalState.fieldErrors, null, 2)}
                       compact
                     />
                     <CodeBlock
                       title="toFirstFieldError(result.issues)"
+                      language="json"
                       code={JSON.stringify(evalState.firstFieldError, null, 2)}
                       compact
                     />
-                  </div>
+                  </>
                 )}
                 {outputTab === 'nested' && (
                   <CodeBlock
                     title="toNestedErrors(result.issues)"
+                    language="json"
                     code={JSON.stringify(evalState.nestedErrors, null, 2)}
                     compact
                   />
@@ -607,6 +645,7 @@ export function PlaygroundPage() {
                 {outputTab === 'http' && (
                   <CodeBlock
                     title="application/problem+json"
+                    language="json"
                     code={JSON.stringify(evalState.problemDetails, null, 2)}
                     compact
                   />
@@ -620,11 +659,12 @@ export function PlaygroundPage() {
                 {outputTab === 'raw' && (
                   <CodeBlock
                     title="result.issues (raw Valibot)"
+                    language="json"
                     code={JSON.stringify(evalState.rawIssues, null, 2)}
                     compact
                   />
                 )}
-              </>
+              </div>
             )}
           </div>
         </div>

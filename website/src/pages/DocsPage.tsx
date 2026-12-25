@@ -1,7 +1,9 @@
+import { CodeBlock } from '@/components/CodeBlock';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { DOC_PAGES } from '@/data/docs';
+import { navigate } from '@/lib/router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { CodeBlock } from '../components/CodeBlock';
-import { DOC_PAGES } from '../data/docs';
-import { navigate } from '../lib/router';
 
 interface DocsPageProps {
   slug?: string;
@@ -24,26 +26,24 @@ export function DocsPage({ slug }: DocsPageProps) {
       {/* Sticky Sidebar */}
       <aside className="lg:col-span-3">
         <div className="lg:sticky lg:top-20">
-          <nav className="space-y-6" aria-label="Documentation sections">
+          <nav className="flex flex-col gap-6" aria-label="Documentation sections">
             {categories.map((cat) => (
-              <div key={cat}>
-                <div className="mb-2 px-2 text-xs font-semibold text-[var(--ink-muted)]">{cat}</div>
-                <ul className="space-y-0.5">
+              <div key={cat} className="flex flex-col gap-1">
+                <div className="mb-1 px-2.5 text-sm font-semibold text-foreground">{cat}</div>
+                <ul className="flex flex-col gap-0.5">
                   {DOC_PAGES.filter((p) => p.category === cat).map((item) => {
                     const active = item.slug === page.slug;
                     return (
                       <li key={item.slug}>
-                        <button
+                        <Button
                           type="button"
+                          variant={active ? 'secondary' : 'ghost'}
+                          size="sm"
                           onClick={() => navigate(`/docs/${item.slug}`)}
-                          className={`w-full cursor-pointer rounded-md px-2.5 py-1.5 text-left text-sm transition-colors ${
-                            active
-                              ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent)]'
-                              : 'text-[var(--ink-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]'
-                          }`}
+                          className="w-full justify-start"
                         >
                           {item.title}
-                        </button>
+                        </Button>
                       </li>
                     );
                   })}
@@ -56,9 +56,8 @@ export function DocsPage({ slug }: DocsPageProps) {
 
       {/* Main Content */}
       <article className="doc-prose min-w-0 lg:col-span-7">
-        <div className="mb-2 text-xs font-medium text-[var(--accent)]">{page.category}</div>
         <h1>{page.title}</h1>
-        <p className="text-[16px] leading-relaxed text-[var(--ink-secondary)]">{page.summary}</p>
+        <p>{page.summary}</p>
 
         {page.sections.map((section) => (
           <section key={section.id} id={section.id}>
@@ -87,7 +86,7 @@ export function DocsPage({ slug }: DocsPageProps) {
                         {row.map((cell, ci) => (
                           <td
                             key={`${ci}-${cell}`}
-                            className={ci === 0 ? 'font-mono text-[12.5px] text-[var(--ink)]' : ''}
+                            className={ci === 0 ? 'font-mono text-foreground' : ''}
                           >
                             {cell}
                           </td>
@@ -100,41 +99,48 @@ export function DocsPage({ slug }: DocsPageProps) {
             )}
             {section.code && (
               <div className="my-4">
-                <CodeBlock title={section.code.title} code={section.code.content} />
+                <CodeBlock
+                  title={section.code.title}
+                  language={section.code.title === 'terminal' ? 'bash' : 'ts'}
+                  code={section.code.content}
+                />
               </div>
             )}
           </section>
         ))}
 
         {/* Prev / Next */}
-        <div className="mt-12 grid gap-3 border-t border-[var(--border)] pt-6 sm:grid-cols-2">
+        <Separator className="mt-12" />
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
           {prev ? (
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => navigate(`/docs/${prev.slug}`)}
-              className="flex cursor-pointer flex-col items-start rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-left transition-colors hover:border-[var(--border-strong)]"
+              className="h-auto flex-col items-start gap-1 p-4 text-left"
             >
-              <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
-                <ChevronLeft className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1 text-sm font-normal text-muted-foreground">
+                <ChevronLeft data-icon="inline-start" />
                 Previous
               </span>
-              <span className="mt-1 text-sm font-semibold text-[var(--ink)]">{prev.title}</span>
-            </button>
+              <span className="text-sm font-semibold text-foreground">{prev.title}</span>
+            </Button>
           ) : (
             <div />
           )}
           {next && (
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => navigate(`/docs/${next.slug}`)}
-              className="flex cursor-pointer flex-col items-end rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-right transition-colors hover:border-[var(--border-strong)]"
+              className="h-auto flex-col items-end gap-1 p-4 text-right"
             >
-              <span className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+              <span className="inline-flex items-center gap-1 text-sm font-normal text-muted-foreground">
                 Next
-                <ChevronRight className="h-3.5 w-3.5" />
+                <ChevronRight data-icon="inline-end" />
               </span>
-              <span className="mt-1 text-sm font-semibold text-[var(--ink)]">{next.title}</span>
-            </button>
+              <span className="text-sm font-semibold text-foreground">{next.title}</span>
+            </Button>
           )}
         </div>
       </article>
@@ -142,13 +148,13 @@ export function DocsPage({ slug }: DocsPageProps) {
       {/* On-page TOC */}
       <aside className="hidden lg:col-span-2 lg:block">
         <div className="sticky top-20">
-          <div className="mb-2 text-xs font-semibold text-[var(--ink-muted)]">On this page</div>
-          <ul className="space-y-1.5 border-l border-[var(--border)] pl-3 text-xs">
+          <div className="mb-2 text-sm font-semibold text-foreground">On this page</div>
+          <ul className="flex flex-col gap-1.5 border-l border-border pl-3 text-sm">
             {page.sections.map((section) => (
               <li key={section.id}>
                 <a
                   href={`#${section.id}`}
-                  className="block text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)]"
+                  className="block text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {section.heading}
                 </a>

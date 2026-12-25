@@ -4,7 +4,13 @@
     "enabled": true
   },
   "files": {
-    "ignore": ["dist", "node_modules", ".changeset", "website/dist", "website/src/index.css"]
+    "ignore": [
+      "dist",
+      "node_modules",
+      "website/dist",
+      "website/src/index.css",
+      "website/src/components/ui"
+    ]
   },
   "formatter": {
     "enabled": true,

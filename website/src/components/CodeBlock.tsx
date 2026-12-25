@@ -1,5 +1,8 @@
+import { Button } from '@/components/ui/button';
+import { highlightCode, normalizeLanguage } from '@/lib/highlighter';
+import { cn } from 'cn';
 import { Check, Copy } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 interface CodeBlockProps {
   code: string;
@@ -9,6 +12,13 @@ interface CodeBlockProps {
   compact?: boolean;
 }
 
+const LANG_LABELS: Record<string, string> = {
+  typescript: 'ts',
+  json: 'json',
+  bash: 'sh',
+  text: 'text',
+};
+
 export function CodeBlock({
   code,
   title,
@@ -17,6 +27,29 @@ export function CodeBlock({
   compact = false,
 }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
+  const [html, setHtml] = useState<string | null>(null);
+  const resolvedLang = useMemo(
+    () => normalizeLanguage(code, language, title),
+    [code, language, title],
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (resolvedLang === 'text') {
+      setHtml(null);
+      return;
+    }
+    highlightCode(code, resolvedLang)
+      .then((out) => {
+        if (active) setHtml(out);
+      })
+      .catch(() => {
+        if (active) setHtml(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [code, resolvedLang]);
 
   const handleCopy = async () => {
     try {
@@ -30,56 +63,47 @@ export function CodeBlock({
 
   return (
     <div
-      className={`min-w-0 max-w-full overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--code-bg)] text-[var(--code-ink)] ${className}`}
-    >
-      {(title || language) && (
-        <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-2 text-xs text-slate-400">
-          <div className="flex items-center gap-2 font-mono">
-            {title && <span className="text-slate-200">{title}</span>}
-            {!title && language && <span>{language}</span>}
-          </div>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex cursor-pointer items-center gap-1 rounded px-2 py-0.5 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
-            aria-label="Copy code"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                <span>Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <span>Copy</span>
-              </>
-            )}
-          </button>
-        </div>
+      className={cn(
+        'min-w-0 max-w-full overflow-hidden rounded-lg border border-border bg-code text-foreground',
+        className,
       )}
-      <div className="relative">
-        {!title && !language && (
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="absolute right-2.5 top-2.5 inline-flex cursor-pointer items-center gap-1 rounded border border-white/15 bg-white/5 px-2 py-1 text-xs text-slate-300 transition-colors hover:bg-white/15 hover:text-white"
-            aria-label="Copy code"
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-400" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-          </button>
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/60 px-3 py-1.5">
+        <span className="truncate font-mono text-xs text-muted-foreground">
+          {title || LANG_LABELS[resolvedLang] || 'code'}
+        </span>
+        <Button type="button" variant="ghost" size="xs" onClick={handleCopy} aria-label="Copy code">
+          {copied ? (
+            <>
+              <Check data-icon="inline-start" className="text-success" />
+              <span>Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy data-icon="inline-start" />
+              <span>Copy</span>
+            </>
+          )}
+        </Button>
+      </div>
+
+      <div
+        className={cn(
+          'overflow-x-auto font-mono leading-relaxed',
+          compact ? 'p-3 text-[13px]' : 'p-4 text-[13px]',
         )}
-        <pre
-          className={`overflow-x-auto font-mono leading-relaxed ${
-            compact ? 'p-3 text-[12.5px]' : 'p-4 text-[13px]'
-          } ${!title && !language ? 'pr-12' : ''}`}
-        >
-          <code>{code}</code>
-        </pre>
+      >
+        {html ? (
+          <div
+            className="[&_code]:block [&_code]:whitespace-pre [&_pre]:m-0 [&_pre]:bg-transparent [&_pre]:p-0"
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: Shiki escapes all source tokens safely
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        ) : (
+          <pre className="m-0 whitespace-pre-wrap break-words text-foreground">
+            <code>{code}</code>
+          </pre>
+        )}
       </div>
     </div>
   );

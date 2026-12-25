@@ -1,8 +1,11 @@
-import { ArrowRight, BookOpen, Code2, Search, X } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { DOC_PAGES } from '@/data/docs';
+import { EXAMPLES } from '@/data/examples';
+import { navigate } from '@/lib/router';
+import { ArrowRight, BookOpen, Code2, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DOC_PAGES } from '../data/docs';
-import { EXAMPLES } from '../data/examples';
-import { navigate } from '../lib/router';
 
 interface SearchModalProps {
   open: boolean;
@@ -16,18 +19,10 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
   useEffect(() => {
     if (open) {
       setQuery('');
-      setTimeout(() => inputRef.current?.focus(), 20);
+      const timer = window.setTimeout(() => inputRef.current?.focus(), 30);
+      return () => window.clearTimeout(timer);
     }
   }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -65,90 +60,84 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
     return [...docHits, ...exampleHits].slice(0, 12);
   }, [query]);
 
-  if (!open) return null;
-
   return (
-    <dialog
-      open
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
-      }}
-      className="fixed inset-0 z-50 m-0 flex h-screen max-h-none w-screen max-w-none items-start justify-center bg-black/50 px-4 pt-[12vh] backdrop-blur-xs"
-      aria-label="Search documentation and examples"
     >
-      <div className="w-full max-w-xl overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3">
-          <Search className="h-4 w-4 text-[var(--ink-muted)]" />
-          <input
+      <DialogContent
+        showCloseButton={false}
+        className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
+      >
+        <DialogHeader className="sr-only">
+          <DialogTitle>Search documentation and examples</DialogTitle>
+        </DialogHeader>
+
+        <div className="flex w-full min-w-0 items-center gap-2.5 px-4 py-3">
+          <Search className="size-4 shrink-0 text-muted-foreground" />
+          <Input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search docs, APIs, subpaths, examples..."
-            className="w-full bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none"
+            className="min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
           />
-          <button
-            type="button"
-            onClick={onClose}
-            className="cursor-pointer rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
-            aria-label="Close search"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
 
-        <div className="max-h-[55vh] overflow-y-auto p-2">
-          {results.length === 0 ? (
-            <div className="px-4 py-8 text-center text-sm text-[var(--ink-muted)]">
-              No matches for "{query}". Try searching for "redactPaths", "RFC 9457", or "CLI".
-            </div>
-          ) : (
-            results.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  onClose();
-                  if (item.kind === 'example' && item.presetId) {
-                    navigate('/playground', { hash: `#preset=${item.presetId}` });
-                  } else {
-                    navigate(item.path);
-                  }
-                }}
-                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-[var(--surface-subtle)]"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--canvas)] text-[var(--accent)]">
-                    {item.kind === 'doc' ? (
-                      <BookOpen className="h-3.5 w-3.5" />
-                    ) : (
-                      <Code2 className="h-3.5 w-3.5" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-[var(--ink)]">
-                      {item.title}
+        <Separator />
+
+        <div className="max-h-[55vh] w-full overflow-x-hidden overflow-y-auto">
+          <div className="flex w-full min-w-0 flex-col gap-0.5 p-2">
+            {results.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+                No matches for &quot;{query}&quot;. Try searching for redactPaths, RFC 9457, or CLI.
+              </div>
+            ) : (
+              results.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    if (item.kind === 'example' && item.presetId) {
+                      navigate('/playground', { hash: `#preset=${item.presetId}` });
+                    } else {
+                      navigate(item.path);
+                    }
+                  }}
+                  className="flex w-full min-w-0 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-background text-primary">
+                      {item.kind === 'doc' ? (
+                        <BookOpen className="size-3.5" />
+                      ) : (
+                        <Code2 className="size-3.5" />
+                      )}
                     </div>
-                    <div className="truncate text-xs text-[var(--ink-muted)]">{item.subtitle}</div>
+                    <div className="min-w-0 flex-1 overflow-hidden">
+                      <div className="truncate text-sm font-medium text-foreground">
+                        {item.title}
+                      </div>
+                      <div className="truncate text-sm text-muted-foreground">{item.subtitle}</div>
+                    </div>
                   </div>
-                </div>
-                <ArrowRight className="ml-2 h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]" />
-              </button>
-            ))
-          )}
+                  <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
+                </button>
+              ))
+            )}
+          </div>
         </div>
-        <div className="flex items-center justify-between border-t border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-2 text-[11px] text-[var(--ink-muted)]">
-          <span>Click any result to jump straight there</span>
+
+        <Separator />
+        <div className="flex w-full min-w-0 items-center justify-between bg-muted/50 px-4 py-2 text-xs text-muted-foreground">
+          <span>Select a result to navigate</span>
           <span className="font-mono">ESC to close</span>
         </div>
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   );
 }

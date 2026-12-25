@@ -118,7 +118,7 @@ try {
     title: 'Converters & createFormatter',
     category: 'Core API',
     summary:
-      'Convert ValiError, issues, SafeParseResult, or unknown thrown values — or configure defaults once with createFormatter.',
+      'Convert ValiError, issues, SafeParseResult, or unknown thrown values, or configure defaults once with createFormatter.',
     sections: [
       {
         id: 'converters',
@@ -592,15 +592,15 @@ export function errorMiddleware(err: unknown, req: Request, res: Response, next:
             ['fromZodIssue(issue, opts)', 'fromValiIssue(issue, opts)', 'Single Valibot issue'],
             ['isZodErrorLike(err)', 'isValiErrorLike(err)', 'Cross-realm duck-typed guard'],
             ['forceTitleCase', 'capitalize', 'ASCII-safe; preserves acronyms & i18n'],
-            ['—', 'fromResult(result, opts)', 'First-class v.safeParse narrowing'],
-            ['—', 'createFormatter(opts)', 'Shared defaults & cached MessageBuilder'],
-            ['—', 'includeReceived: false / redactPaths', 'Privacy-safe redaction by default'],
+            ['-', 'fromResult(result, opts)', 'First-class v.safeParse narrowing'],
+            ['-', 'createFormatter(opts)', 'Shared defaults & cached MessageBuilder'],
+            ['-', 'includeReceived: false / redactPaths', 'Privacy-safe redaction by default'],
             [
-              '—',
+              '-',
               'toFlat / toFieldErrors / toFirstFieldError / toNestedErrors',
               'Built-in form-ready outputs',
             ],
-            ['—', 'toProblemDetails / toProblemDetailsResponse', 'RFC 9457 JSON & Fetch Response'],
+            ['-', 'toProblemDetails / toProblemDetailsResponse', 'RFC 9457 JSON & Fetch Response'],
           ],
         },
       },

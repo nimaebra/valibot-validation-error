@@ -1,12 +1,9 @@
-import type { MessageBuilderOptions, ValiIssueLike } from './types.js';
+import type { IssueSource, MessageBuilderOptions, ValidationErrorLikeInput } from './types.js';
+
+export type { IssueSource, ValidationErrorLikeInput };
 
 /** Standard RFC 9457 / RFC 7807 media type for Problem Details JSON responses. */
 export const PROBLEM_JSON_CONTENT_TYPE = 'application/problem+json' as const;
-
-/** Minimal structural shape accepting `ValidationError` across package versions. */
-export interface ValidationErrorLikeInput {
-  readonly details: readonly ValiIssueLike[];
-}
 
 /** A single RFC 9457 Problem Details validation error item with an RFC 6901 JSON Pointer. */
 export interface ProblemDetailErrorItem {
@@ -41,8 +38,20 @@ export interface ProblemDetailsOptions extends Omit<MessageBuilderOptions, 'path
   extensions?: Record<string, unknown>;
 }
 
+/** Standard `HeadersInit`-compatible type that works without requiring DOM lib in TypeScript. */
+export type ResponseHeadersInit =
+  Headers | ReadonlyArray<readonly [string, string]> | Record<string, string>;
+
 /** Options accepted by `toProblemDetailsResponse`. */
 export interface ProblemDetailsResponseOptions extends ProblemDetailsOptions {
   /** Additional HTTP response headers merged with default `Content-Type: application/problem+json; charset=utf-8`. */
-  headers?: Record<string, string>;
+  headers?: ResponseHeadersInit;
+}
+
+/** Reusable RFC 9457 HTTP error formatter bound to shared default options. */
+export interface HttpErrorFormatter {
+  /** Converts any `IssueSource` into an RFC 9457 Problem Details object. */
+  toProblemDetails(input: IssueSource, overrides?: ProblemDetailsOptions): ProblemDetails;
+  /** Converts any `IssueSource` into a Fetch API `Response` with `application/problem+json`. */
+  toProblemDetailsResponse(input: IssueSource, overrides?: ProblemDetailsResponseOptions): Response;
 }

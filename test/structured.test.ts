@@ -1,15 +1,18 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
+import type { ValiIssueLike } from '../src/index.js';
 import {
   fromIssues,
   fromResult,
+  getFieldError,
+  getFieldErrors,
+  hasFieldError,
   toArray,
   toFieldErrors,
   toFirstFieldError,
   toFlat,
   toNestedErrors,
 } from '../src/index.js';
-import type { ValiIssueLike } from '../src/index.js';
 
 describe('structured outputs', () => {
   const Schema = v.pipe(
@@ -269,10 +272,10 @@ describe('structured outputs', () => {
     const nested = toNestedErrors(issues);
 
     for (const key of dangerousKeys) {
-      expect(Object.prototype.hasOwnProperty.call(flat.nested, key)).toBe(true);
-      expect(Object.prototype.hasOwnProperty.call(fields, key)).toBe(true);
-      expect(Object.prototype.hasOwnProperty.call(first, key)).toBe(true);
-      expect(Object.prototype.hasOwnProperty.call(nested, key)).toBe(true);
+      expect(Object.hasOwn(flat.nested, key)).toBe(true);
+      expect(Object.hasOwn(fields, key)).toBe(true);
+      expect(Object.hasOwn(first, key)).toBe(true);
+      expect(Object.hasOwn(nested, key)).toBe(true);
       expect(fields[key]).toEqual([`Bad ${key}`]);
       expect(first[key]).toBe(`Bad ${key}`);
       expect((nested[key] as { _errors?: string[] })._errors).toEqual([`Bad ${key}`]);
@@ -281,5 +284,152 @@ describe('structured outputs', () => {
     expect(Object.getPrototypeOf(flat.nested)).toBe(Object.prototype);
     expect(Object.getPrototypeOf(fields)).toBe(Object.prototype);
     expect(Object.getPrototypeOf(nested)).toBe(Object.prototype);
+  });
+
+  it('accepts IssueSource uniformly and supports getFieldError, getFieldErrors, and hasFieldError', () => {
+    const ok = v.safeParse(v.object({ email: v.string() }), { email: 'a@b.com' });
+    expect(toArray(ok)).toEqual([]);
+    expect(toFlat(ok)).toEqual({ root: [], nested: {} });
+    expect(toFieldErrors(ok)).toEqual({});
+    expect(toFirstFieldError(ok)).toEqual({});
+    expect(toNestedErrors(ok)).toEqual({});
+    expect(getFieldError(ok, 'email')).toBeUndefined();
+    expect(getFieldErrors(ok, 'email')).toEqual([]);
+    expect(hasFieldError(ok, 'email')).toBe(false);
+
+    const fail = v.safeParse(Schema, { email: 'bad', profile: { age: 12 } });
+    expect(fail.success).toBe(false);
+    if (fail.success) return;
+
+    const err = fromResult(fail);
+    expect(err).not.toBeNull();
+    if (!err) return;
+
+    expect(toFieldErrors(fail)).toEqual(toFieldErrors(err));
+    expect(toFirstFieldError(new v.ValiError(fail.issues))).toEqual({
+      email: 'Invalid email',
+      'profile.age': 'Invalid value: Expected >=18 but received number',
+      _root: 'Root invariant failed',
+    });
+    expect(toNestedErrors(fail)).toHaveProperty('email');
+
+    expect(getFieldError(fail, 'email')).toBe('Invalid email');
+    expect(getFieldErrors(err, 'profile.age')).toEqual([
+      'Invalid value: Expected >=18 but received number',
+    ]);
+    expect(hasFieldError(fail, 'email')).toBe(true);
+    expect(hasFieldError(fail, 'missing')).toBe(false);
+    expect(hasFieldError(fail, 'toString')).toBe(false);
+    expect(getFieldError(fail, 'toString')).toBeUndefined();
+    expect(getFieldError(fail, '$form', { rootKey: '$form' })).toBe('Root invariant failed');
+  });
+
+  it('handles union nodes and non-string path segment keys in toNestedErrors', () => {
+    const sym = Symbol('tag');
+    const set = new Set(['bad']);
+    const issues: ValiIssueLike[] = [
+      {
+        kind: 'schema',
+        type: 'string',
+        input: 1,
+        expected: 'string',
+        received: '1',
+        message: 'set err',
+        path: [{ type: 'set', origin: 'value', input: set, key: undefined, value: 'bad' }],
+      },
+      {
+        kind: 'schema',
+        type: 'string',
+        input: 1,
+        expected: 'string',
+        received: '1',
+        message: 'missing set err',
+        path: [{ type: 'set', origin: 'value', input: set, key: undefined, value: 'missing' }],
+      },
+      {
+        kind: 'schema',
+        type: 'string',
+        input: 1,
+        expected: 'string',
+        received: '1',
+        message: 'sym err',
+        path: [{ type: 'unknown', origin: 'value', input: {}, key: sym, value: 1 }],
+      },
+      {
+        kind: 'schema',
+        type: 'string',
+        input: 1,
+        expected: 'string',
+        received: '1',
+        message: 'big err',
+        path: [{ type: 'map', origin: 'value', input: new Map(), key: BigInt(7), value: 1 }],
+      },
+      {
+        kind: 'schema',
+        type: 'string',
+        input: 1,
+        expected: 'string',
+        received: '1',
+        message: 'obj key err',
+        path: [{ type: 'map', origin: 'value', input: new Map(), key: {}, value: 1 }],
+      },
+      {
+        kind: 'schema',
+        type: 'string',
+        input: 1,
+        expected: 'string',
+        received: '1',
+        message: 'null key err',
+        path: [{ type: 'map', origin: 'value', input: new Map(), key: null, value: 1 }],
+      },
+      {
+        kind: 'schema',
+        type: 'union',
+        input: null,
+        expected: 'Object',
+        received: 'Object',
+        message: 'union failed',
+        path: [{ type: 'object', origin: 'value', input: {}, key: 'id', value: null }],
+        issues: [
+          {
+            kind: 'validation',
+            type: 'min_length',
+            input: 'a',
+            expected: '>=3',
+            received: '1',
+            message: 'too short',
+            path: [{ type: 'object', origin: 'value', input: {}, key: 'id', value: 'a' }],
+          },
+          {
+            kind: 'validation',
+            type: 'uuid',
+            input: 'a',
+            expected: null,
+            received: '"a"',
+            message: 'invalid uuid',
+            path: [{ type: 'object', origin: 'value', input: {}, key: 'id', value: 'a' }],
+          },
+        ],
+      },
+    ];
+
+    const nested = toNestedErrors(issues, { capitalize: false });
+    expect(nested['0']).toEqual({ _errors: ['set err'] });
+    expect(nested['*']).toEqual({ _errors: ['missing set err'] });
+    expect(nested['Symbol(tag)']).toEqual({ _errors: ['sym err'] });
+    expect(nested['7']).toEqual({ _errors: ['big err'] });
+    expect(nested['<object>']).toEqual({ _errors: ['obj key err'] });
+    expect(nested['<unknown>']).toEqual({ _errors: ['null key err'] });
+    expect(nested.id).toEqual({ _errors: ['too short or invalid uuid'] });
+
+    const diffUnion = v.union([v.object({ a: v.string() }), v.object({ b: v.number() })]);
+    const diffRes = v.safeParse(diffUnion, { a: 1 });
+    expect(diffRes.success).toBe(false);
+    if (!diffRes.success) {
+      expect(toNestedErrors(diffRes)).toEqual({
+        a: { _errors: ['Invalid type: Expected string but received number'] },
+        b: { _errors: ['Invalid key: Expected "b" but received undefined'] },
+      });
+    }
   });
 });

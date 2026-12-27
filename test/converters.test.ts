@@ -1,14 +1,17 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import {
-  ValidationError,
+  assertValid,
   fromError,
   fromIssues,
   fromResult,
   fromValiError,
   fromValiIssue,
   isValidationError,
+  mergeValidationErrors,
   toValidationError,
+  unwrapResult,
+  ValidationError,
 } from '../src/index.js';
 
 const UserSchema = v.object({
@@ -180,5 +183,71 @@ describe('converters', () => {
 
     const mapped = [new Error('a'), 'b', null].map(toValidationError());
     expect(mapped.map((e) => e.message)).toEqual(['a', 'b', 'Unknown validation error']);
+  });
+
+  it('supports unwrapResult and assertValid for SafeParseResult', () => {
+    const ok = v.safeParse(UserSchema, {
+      email: 'alice@example.com',
+      addresses: [{ zip: '12345' }],
+    });
+    expect(unwrapResult(ok)).toEqual({
+      email: 'alice@example.com',
+      addresses: [{ zip: '12345' }],
+    });
+    assertValid(ok);
+    expect(ok.output.email).toBe('alice@example.com');
+
+    const fail = v.safeParse(UserSchema, { email: 'secret-bad', addresses: [{ zip: '12' }] });
+    expect(() => unwrapResult(fail, { prefix: 'Bad input' })).toThrow(ValidationError);
+    try {
+      unwrapResult(fail, { prefix: 'Bad input' });
+    } catch (err) {
+      expect(err).toBeInstanceOf(ValidationError);
+      expect((err as ValidationError).message).toBe(
+        'Bad input: Invalid email at "email"; Invalid length: Expected >=5 but received 2 at "addresses[0].zip"',
+      );
+      expect((err as ValidationError).message).not.toContain('secret-bad');
+    }
+
+    expect(() => assertValid(fail, { prefix: 'Assert failed' })).toThrow('Assert failed:');
+  });
+
+  it('supports mergeValidationErrors for array and keyed record sources without mutating inputs', () => {
+    const ok = v.safeParse(v.string(), 'ok');
+    const a = v.safeParse(v.object({ id: v.pipe(v.string(), v.uuid()) }), { id: 'bad-id' });
+    const b = v.safeParse(v.pipe(v.number(), v.minValue(1)), 0);
+    expect(a.success).toBe(false);
+    expect(b.success).toBe(false);
+    if (a.success || b.success) return;
+
+    const origPath = a.issues[0].path;
+
+    expect(mergeValidationErrors([])).toBeNull();
+    expect(mergeValidationErrors([ok, null, undefined])).toBeNull();
+    expect(mergeValidationErrors({ params: ok, query: null, body: undefined })).toBeNull();
+
+    const arrayMerged = mergeValidationErrors([ok, a, new v.ValiError(b.issues), null]);
+    expect(arrayMerged).toBeInstanceOf(ValidationError);
+    expect(arrayMerged?.details).toHaveLength(2);
+    expect(arrayMerged?.message).toBe(
+      'Validation error: Invalid UUID at "id"; Invalid value: Expected >=1 but received number',
+    );
+
+    const recordMerged = mergeValidationErrors(
+      { params: a, query: b, body: ok },
+      { prefix: 'Request invalid' },
+    );
+    expect(recordMerged).toBeInstanceOf(ValidationError);
+    expect(recordMerged?.details).toHaveLength(2);
+    expect(recordMerged?.message).toBe(
+      'Request invalid: Invalid UUID at "params.id"; Invalid value: Expected >=1 but received number at "query"',
+    );
+    expect(recordMerged?.toFieldErrors()).toEqual({
+      'params.id': ['Invalid UUID'],
+      query: ['Invalid value: Expected >=1 but received number'],
+    });
+    // Original Valibot issues must never be mutated
+    expect(a.issues[0].path).toBe(origPath);
+    expect(a.issues[0].path).toHaveLength(1);
   });
 });

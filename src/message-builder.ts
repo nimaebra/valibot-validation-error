@@ -135,6 +135,12 @@ export function formatIssuesToArray(
 /**
  * Creates a reusable `(issues) => string` formatter implementing the 6-stage
  * deterministic formatting pipeline.
+ *
+ * @example
+ * ```ts
+ * const format = createMessageBuilder({ prefix: 'API', pathFormat: 'pointer' });
+ * const message = format(result.issues);
+ * ```
  */
 export function createMessageBuilder(options?: MessageBuilderOptions): MessageBuilder {
   const opts = resolveOptions(options);

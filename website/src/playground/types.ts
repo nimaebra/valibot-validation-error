@@ -1,7 +1,24 @@
 export type PathFormatOption = 'dot' | 'bracket' | 'pointer';
 export type UnionStrategyOption = 'smart' | 'parent' | 'flatten';
-export type SupportedLocaleOption = 'en' | 'de' | 'es' | 'fr' | 'pt' | 'ja' | 'zh' | 'fa';
-export type PlaygroundOutputTab = 'string' | 'fields' | 'nested' | 'http' | 'cli' | 'raw' | 'code';
+export type SupportedLocaleOption =
+  | 'en'
+  | 'de'
+  | 'es'
+  | 'fr'
+  | 'pt'
+  | 'ja'
+  | 'zh'
+  | 'fa'
+  | 'ar'
+  | 'it'
+  | 'ko'
+  | 'nl'
+  | 'pl'
+  | 'ru'
+  | 'tr'
+  | 'uk';
+export type PlaygroundOutputTab =
+  'string' | 'fields' | 'nested' | 'json' | 'compare' | 'http' | 'cli' | 'raw' | 'code';
 
 export interface PlaygroundOptions {
   prefix: string;
@@ -71,6 +88,10 @@ export interface WorkerEvalSuccess {
   formattedString: string;
   fieldErrors: Record<string, string[]>;
   firstFieldError: Record<string, string>;
+  flatErrors: { root: string[]; nested: Record<string, string[]> };
+  errorJson: Record<string, unknown>;
+  valibotSummary: string;
+  valibotFlatten: Record<string, unknown>;
   nestedErrors: Record<string, unknown>;
   problemDetails: Record<string, unknown>;
   cliAnsi: string;

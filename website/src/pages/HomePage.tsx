@@ -1,20 +1,20 @@
-import { AnsiTerminal } from '@/components/AnsiTerminal';
-import { CodeBlock } from '@/components/CodeBlock';
-import { ValibotV3D } from '@/components/ValibotV3D';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
-import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { navigate } from '@/lib/router';
-import { useReveal } from '@/lib/useReveal';
 import { ArrowRight, Check, Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import * as v from 'valibot';
 import { fromResult, toFieldErrors, toNestedErrors } from 'valibot-validation-error';
 import { formatCliError } from 'valibot-validation-error/cli';
 import { toProblemDetails } from 'valibot-validation-error/http';
+import { AnsiTerminal } from '@/components/AnsiTerminal';
+import { CodeBlock } from '@/components/CodeBlock';
+import { Link } from '@/components/Link';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { ValibotV3D } from '@/components/ValibotV3D';
+import { useReveal } from '@/lib/useReveal';
 
 type PkgManager = 'pnpm' | 'npm' | 'yarn' | 'bun';
 type HeroTab = 'raw' | 'string' | 'fields' | 'nested' | 'http' | 'cli';
@@ -54,9 +54,9 @@ const SUBPATHS = [
   {
     id: 'core',
     importPath: 'valibot-validation-error',
-    size: '3.1 to 4.3 KB gzip',
+    size: '3.2 to 4.8 KB gzip',
     summary:
-      'Core converters, createFormatter, structured outputs, privacy redaction, and path formatting.',
+      'Core converters, unwrapResult, assertValid, mergeValidationErrors, createFormatter, and field lookups.',
     code: `import { createFormatter } from 'valibot-validation-error';
 
 const fmt = createFormatter({
@@ -69,8 +69,8 @@ const err = fmt.fromResult(result);`,
   {
     id: 'standard',
     importPath: 'valibot-validation-error/standard-schema',
-    size: '3.3 KB gzip',
-    summary: 'Standard Schema v1 adapter that works without installing Valibot.',
+    size: '3.7 KB gzip',
+    summary: 'Privacy-safe Standard Schema v1 adapter that works without installing Valibot.',
     code: `import { fromStandardResult } from 'valibot-validation-error/standard-schema';
 
 const result = await schema['~standard'].validate(input);
@@ -79,12 +79,12 @@ const err = fromStandardResult(result);`,
   {
     id: 'http',
     importPath: 'valibot-validation-error/http',
-    size: '2.8 KB gzip',
+    size: '3.0 KB gzip',
     summary:
-      'RFC 9457 Problem Details JSON with RFC 6901 JSON Pointers, extensions, and Response helper.',
+      'RFC 9457 Problem Details, createHttpFormatter, extensions, HeadersInit, and Response helper.',
     code: `import { toProblemDetailsResponse } from 'valibot-validation-error/http';
 
-return toProblemDetailsResponse(result.issues, {
+return toProblemDetailsResponse(result, {
   status: 422,
   instance: '/api/orders',
   extensions: { requestId: 'req_01' },
@@ -93,9 +93,9 @@ return toProblemDetailsResponse(result.issues, {
   {
     id: 'cli',
     importPath: 'valibot-validation-error/cli',
-    size: '2.8 KB gzip',
+    size: '3.0 KB gzip',
     summary:
-      'Zero-dependency ANSI terminal formatter with NO_COLOR, groupByPath, and metadata labels.',
+      'ANSI terminal formatter with NO_COLOR, groupByPath, metadata labels, locale support, and createCliFormatter.',
     code: `import { formatCliError } from 'valibot-validation-error/cli';
 
 console.error(formatCliError(result, {
@@ -106,14 +106,14 @@ console.error(formatCliError(result, {
   {
     id: 'i18n',
     importPath: 'valibot-validation-error/i18n',
-    size: '2.9 KB gzip (1 locale)',
+    size: '2.5 KB gzip (1 locale)',
     summary:
-      'Tree-shakeable connector and overflow presets for en, de, es, fr, pt, ja, zh, and fa.',
-    code: `import { createFormatter } from 'valibot-validation-error';
+      '16 tree-shakeable connector and overflow presets (en, de, es, fr, pt, ja, zh, fa, ar, it, ko, nl, pl, ru, tr, uk).',
+    code: `import { createMessageBuilder } from 'valibot-validation-error';
 import { de } from 'valibot-validation-error/i18n';
 
-const fmt = createFormatter(de);
-console.error(fmt.fromResult(result).toString());`,
+const format = createMessageBuilder(de);
+console.error(format(result.issues));`,
   },
 ];
 
@@ -307,14 +307,16 @@ export function HomePage() {
               </div>
 
               <Button
-                type="button"
                 size="lg"
-                onClick={() => navigate('/playground')}
+                nativeButton={false}
                 className="w-full shrink-0 md:w-auto"
-              >
-                <span>Open Playground</span>
-                <ArrowRight data-icon="inline-end" />
-              </Button>
+                render={
+                  <Link to="/playground">
+                    <span>Open Playground</span>
+                    <ArrowRight data-icon="inline-end" />
+                  </Link>
+                }
+              />
             </div>
           </div>
 
@@ -469,12 +471,10 @@ export function HomePage() {
           </p>
           <div className="pt-2">
             <Button
-              type="button"
               variant="outline"
-              onClick={() => navigate('/docs/privacy-and-security')}
-            >
-              Read privacy guide
-            </Button>
+              nativeButton={false}
+              render={<Link to="/docs/privacy-and-security">Read privacy guide</Link>}
+            />
           </div>
         </div>
         <div className="min-w-0 lg:col-span-7">
@@ -541,9 +541,11 @@ export function HomePage() {
                 </div>
               )}
               <div>
-                <Button type="button" variant="outline" onClick={() => navigate('/docs/subpaths')}>
-                  Explore subpath docs
-                </Button>
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={<Link to="/docs/subpaths">Explore subpath docs</Link>}
+                />
               </div>
             </div>
           </div>

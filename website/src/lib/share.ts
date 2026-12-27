@@ -8,35 +8,84 @@ function bytesToBase64Url(bytes: Uint8Array): string {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function base64UrlToBytes(b64url: string): Uint8Array {
+function base64UrlToBytes(b64url: string): Uint8Array<ArrayBuffer> {
   const padded = b64url.replace(/-/g, '+').replace(/_/g, '/');
   const padLen = (4 - (padded.length % 4)) % 4;
   const bin = atob(padded + '='.repeat(padLen));
-  const bytes = new Uint8Array(bin.length);
+  const buffer = new ArrayBuffer(bin.length);
+  const bytes = new Uint8Array(buffer);
   for (let i = 0; i < bin.length; i++) {
     bytes[i] = bin.charCodeAt(i);
   }
   return bytes;
 }
 
-export function encodePlaygroundState(payload: PlaygroundSharePayload): string {
-  const json = JSON.stringify(payload);
-  const bytes = new TextEncoder().encode(json);
-  return `#s=${bytesToBase64Url(bytes)}`;
+async function pipeStream(
+  bytes: Uint8Array<ArrayBuffer>,
+  transform: CompressionStream | DecompressionStream,
+): Promise<Uint8Array> {
+  const writer = transform.writable.getWriter();
+  await writer.write(bytes);
+  await writer.close();
+  const response = new Response(transform.readable);
+  const buf = await response.arrayBuffer();
+  return new Uint8Array(buf);
 }
 
-export function decodePlaygroundState(hash: string): PlaygroundSharePayload | null {
+function parsePayload(json: string): PlaygroundSharePayload | null {
+  const parsed: unknown = JSON.parse(json);
+  if (typeof parsed !== 'object' || parsed === null) return null;
+  const obj = parsed as Record<string, unknown>;
+  if (typeof obj.schema !== 'string' || typeof obj.input !== 'string') return null;
+  return parsed as PlaygroundSharePayload;
+}
+
+/**
+ * Encodes playground state into a compressed `#z=` URL hash using native
+ * `CompressionStream('deflate-raw')`, falling back to `#s=` when unavailable.
+ */
+export async function encodePlaygroundState(payload: PlaygroundSharePayload): Promise<string> {
+  const json = JSON.stringify(payload);
+  const encoded = new TextEncoder().encode(json);
+
+  if (typeof CompressionStream !== 'undefined') {
+    try {
+      const compressed = await pipeStream(encoded, new CompressionStream('deflate-raw'));
+      return `#z=${bytesToBase64Url(compressed)}`;
+    } catch {
+      // fall through to uncompressed base64url
+    }
+  }
+  return `#s=${bytesToBase64Url(encoded)}`;
+}
+
+/** Synchronous decoder for legacy uncompressed `#s=` links. */
+export function decodeLegacyPlaygroundState(hash: string): PlaygroundSharePayload | null {
   if (!hash.startsWith('#s=')) return null;
   try {
     const encoded = hash.slice(3);
     if (!encoded) return null;
     const bytes = base64UrlToBytes(encoded);
-    const json = new TextDecoder().decode(bytes);
-    const parsed: unknown = JSON.parse(json);
-    if (typeof parsed !== 'object' || parsed === null) return null;
-    const obj = parsed as Record<string, unknown>;
-    if (typeof obj.schema !== 'string' || typeof obj.input !== 'string') return null;
-    return parsed as PlaygroundSharePayload;
+    return parsePayload(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+/** Decodes both compressed `#z=` and legacy uncompressed `#s=` share links. */
+export async function decodePlaygroundState(hash: string): Promise<PlaygroundSharePayload | null> {
+  if (hash.startsWith('#s=')) {
+    return decodeLegacyPlaygroundState(hash);
+  }
+  if (!hash.startsWith('#z=') || typeof DecompressionStream === 'undefined') {
+    return null;
+  }
+  try {
+    const encoded = hash.slice(3);
+    if (!encoded) return null;
+    const bytes = base64UrlToBytes(encoded);
+    const decompressed = await pipeStream(bytes, new DecompressionStream('deflate-raw'));
+    return parsePayload(new TextDecoder().decode(decompressed));
   } catch {
     return null;
   }

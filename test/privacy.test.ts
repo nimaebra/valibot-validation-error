@@ -144,4 +144,28 @@ describe('privacy & i18n handling', () => {
     expect(cli).not.toContain('secret-password');
     expect(cli).toContain('secret-token');
   });
+
+  it('matches bracketed special-character keys against redactPaths wildcards and caches regexes', () => {
+    const SecretMeta = v.object({
+      meta: v.object({
+        'api-key': v.pipe(v.string(), v.email()),
+        'public-note': v.pipe(v.string(), v.email()),
+      }),
+    });
+    const res = v.safeParse(SecretMeta, {
+      meta: {
+        'api-key': 'super-secret-api-key',
+        'public-note': 'visible-note',
+      },
+    });
+    expect(res.success).toBe(false);
+    if (res.success) return;
+
+    const err = fromResult(res, {
+      includeReceived: true,
+      redactPaths: ['**.api-key'],
+    });
+    expect(err.message).not.toContain('super-secret-api-key');
+    expect(err.message).toContain('visible-note');
+  });
 });

@@ -1,5 +1,5 @@
-import { cn } from 'cn';
 import type { CSSProperties, ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional ANSI SGR parser
 const SGR_TOKEN_RE = /\u001b\[([0-9;]*)m/g;

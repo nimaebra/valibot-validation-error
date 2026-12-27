@@ -20,25 +20,25 @@ pnpm install
 
 ### Library (`.`)
 
-| Command | Description |
-| --- | --- |
-| `pnpm test` | Run unit tests (Vitest) |
-| `pnpm test:types` | Run type-level tests against real Valibot v1 |
-| `pnpm lint` | Run Biome lint & format checks |
-| `pnpm format` | Auto-format with Biome |
-| `pnpm build` | Build dual ESM/CJS + `.d.ts`/`.d.cts` with `tsdown` |
-| `pnpm test:bundle` | Verify tree-shaking and gzipped bundle budgets |
-| `pnpm check:exports` | Verify package exports with `publint` and `attw` |
-| `pnpm check` | Run all library checks end-to-end |
+| Command              | Description                                         |
+| -------------------- | --------------------------------------------------- |
+| `pnpm test`          | Run unit tests (Vitest)                             |
+| `pnpm test:types`    | Run type-level tests against real Valibot v1        |
+| `pnpm lint`          | Run Biome lint & format checks                      |
+| `pnpm format`        | Auto-format with Biome                              |
+| `pnpm build`         | Build dual ESM/CJS + `.d.ts`/`.d.cts` with `tsdown` |
+| `pnpm test:bundle`   | Verify tree-shaking and gzipped bundle budgets      |
+| `pnpm check:exports` | Verify package exports with `publint` and `attw`    |
+| `pnpm check`         | Run all library checks end-to-end                   |
 
 ### Website & Playground (`website/`)
 
-| Command | Description |
-| --- | --- |
-| `pnpm dev:web` | Start Vite dev server for the docs & playground |
-| `pnpm --filter website typecheck` | Type-check the website |
-| `pnpm build:web` | Build the static website into `website/dist` |
-| `pnpm preview:web` | Preview the built website locally |
+| Command                           | Description                                     |
+| --------------------------------- | ----------------------------------------------- |
+| `pnpm dev:web`                    | Start Vite dev server for the docs & playground |
+| `pnpm --filter website typecheck` | Type-check the website                          |
+| `pnpm build:web`                  | Build the static website into `website/dist`    |
+| `pnpm preview:web`                | Preview the built website locally               |
 
 ## Code Guidelines
 

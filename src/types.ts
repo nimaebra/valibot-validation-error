@@ -37,10 +37,32 @@ export type SafeParseResultLike<TIssue extends ValiIssueLike = ValiIssueLike> =
       readonly issues: readonly [TIssue, ...TIssue[]] | readonly TIssue[];
     };
 
+/** Minimal structural shape accepting `ValidationError` across package versions. */
+export interface ValidationErrorLikeInput<TIssue extends ValiIssueLike = ValiIssueLike> {
+  readonly details: readonly TIssue[];
+}
+
+/**
+ * Accepted validation error source across structured, HTTP, CLI, and merge helpers:
+ * a `ValidationError`, `ValiError`, `SafeParseResult`, or raw Valibot issues array.
+ */
+export type IssueSource<TIssue extends ValiIssueLike = ValiIssueLike> =
+  | ValidationErrorLikeInput<TIssue>
+  | ValiErrorLike<TIssue>
+  | SafeParseResultLike<TIssue>
+  | readonly TIssue[];
+
+/**
+ * Sources accepted by `mergeValidationErrors`.
+ * Pass an array to concatenate issues, or a record to prefix each source's issues with its key.
+ */
+export type MergeErrorSources<TIssue extends ValiIssueLike = ValiIssueLike> =
+  | readonly (IssueSource<TIssue> | null | undefined)[]
+  | Readonly<Record<string, IssueSource<TIssue> | null | undefined>>;
+
 /** Controls selective redaction of sensitive paths even when `includeReceived` is `true`. */
 export type RedactPathsOption =
-  | readonly (string | RegExp)[]
-  | ((path: string | undefined, issue: ValiIssueLike) => boolean);
+  readonly (string | RegExp)[] | ((path: string | undefined, issue: ValiIssueLike) => boolean);
 
 /** Path formatting style used when no custom `formatPath` hook is provided. */
 export type PathFormat = 'dot' | 'bracket' | 'pointer';
@@ -146,6 +168,10 @@ export interface FromErrorOptions extends MessageBuilderOptions {
   messageBuilder?: MessageBuilder;
   /** Message used when `fromError` receives an unrecognized non-Error value. @default 'Unknown validation error' */
   fallbackMessage?: string;
+  /** Default key used for root-level errors in `toFieldErrors()` / `toFirstFieldError()` / field lookups. @default '_root' */
+  rootKey?: string;
+  /** Default property name storing error messages at each node in `toNestedErrors()`. @default '_errors' */
+  errorsKey?: string;
 }
 
 /** Options passed to the `ValidationError` constructor. */

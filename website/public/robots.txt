@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nimaebra.github.io/valibot-validation-error/sitemap.xml

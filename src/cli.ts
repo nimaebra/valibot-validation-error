@@ -1,19 +1,29 @@
-import type { ValidationErrorLikeInput } from './http-types.js';
+import { extractIssues } from './input.js';
 import { formatPath as defaultFormatPath } from './path.js';
 import { capitalizeFirst, sanitizeIssueMessage, shouldRedactPath } from './sanitize.js';
 import { type ExpandedIssueNode, expandIssues } from './sub-issues.js';
 import type {
+  IssueSource,
   MessageBuilderOptions,
   PathFormat,
   RedactPathsOption,
-  SafeParseResultLike,
   UnionStrategy,
-  ValiErrorLike,
   ValiIssueLike,
 } from './types.js';
 
+/** Structural subset of `LocalePreset` accepted by `CliFormatOptions.locale` without coupling `./cli` to `./i18n`. */
+export type CliLocalePreset = Pick<
+  MessageBuilderOptions,
+  'prefix' | 'unionSeparator' | 'capitalize' | 'showOverflowCount'
+>;
+
 /** Options controlling terminal/CLI formatting of Valibot validation errors. */
 export interface CliFormatOptions {
+  /**
+   * Optional locale preset (e.g. from `valibot-validation-error/i18n`).
+   * Supplies defaults for `header` (from `prefix`), `unionSeparator`, `capitalize`, and `showOverflowCount`.
+   */
+  locale?: CliLocalePreset;
   /**
    * Enable ANSI color escape codes.
    * When omitted, respects `NO_COLOR`, `FORCE_COLOR`, and `process.stdout.isTTY`.
@@ -58,10 +68,24 @@ export interface CliFormatOptions {
   unionSeparator?: string;
 }
 
+/** Reusable CLI error formatter bound to shared default options. */
+export interface CliErrorFormatter {
+  /** Formats any `IssueSource` into a terminal-ready string (returns `''` for successful `SafeParseResult`). */
+  formatCliError(input: IssueSource, overrides?: CliFormatOptions): string;
+}
+
 // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional ANSI escape sequence matcher
 const ANSI_SGR_RE = /\u001b\[[0-9;]*m/g;
 
-/** Removes ANSI SGR color/style escape sequences from a string. */
+/**
+ * Removes ANSI SGR color/style escape sequences from a string.
+ *
+ * @example
+ * ```ts
+ * import { formatCliError, stripAnsi } from 'valibot-validation-error/cli';
+ * const plain = stripAnsi(formatCliError(result, { colors: true }));
+ * ```
+ */
 export function stripAnsi(text: string): string {
   return text.replace(ANSI_SGR_RE, '');
 }
@@ -82,21 +106,6 @@ function shouldUseColors(explicit?: boolean): boolean {
     if (env.FORCE_COLOR !== undefined && env.FORCE_COLOR !== '0') return true;
   }
   return Boolean(proc?.stdout?.isTTY);
-}
-
-type CliInput =
-  | ValidationErrorLikeInput
-  | ValiErrorLike
-  | SafeParseResultLike
-  | readonly ValiIssueLike[];
-
-function extractIssues(input: CliInput): readonly ValiIssueLike[] | null {
-  if (Array.isArray(input)) return input;
-  if ('success' in input) {
-    return input.success ? null : input.issues;
-  }
-  if ('details' in input && Array.isArray(input.details)) return input.details;
-  return (input as ValiErrorLike).issues;
 }
 
 interface CliLine {
@@ -265,28 +274,42 @@ function renderGroupedLines(
  * Formats a `ValidationError`, `ValiError`, `SafeParseResult`, or raw Valibot `issues` array into
  * a human-friendly, optionally ANSI-colored multi-line string for CLI/terminal output.
  * Returns an empty string when passed a successful `SafeParseResult`.
+ *
+ * @example
+ * ```ts
+ * import { formatCliError } from 'valibot-validation-error/cli';
+ * console.error(formatCliError(result, { groupByPath: true, showMetadata: true }));
+ * ```
  */
-export function formatCliError(input: CliInput, options?: CliFormatOptions): string {
+export function formatCliError(input: IssueSource, options?: CliFormatOptions): string {
+  if (!Array.isArray(input) && 'success' in input && input.success) {
+    return '';
+  }
   const issues = extractIssues(input);
-  if (issues === null) return '';
+  const locale = options?.locale;
 
   const colors = shouldUseColors(options?.colors);
-  const headerText = options?.header !== undefined ? options.header : 'Validation failed';
+  const headerText =
+    options?.header !== undefined
+      ? options.header
+      : locale?.prefix !== undefined
+        ? locale.prefix
+        : 'Validation failed';
   const includeIssueCount = options?.includeIssueCount ?? true;
   const indent = options?.indent ?? '  ';
   const bullet = options?.bullet ?? '•';
   const pathFormat = options?.pathFormat ?? 'dot';
   const includeReceived = options?.includeReceived ?? false;
   const redactPaths = options?.redactPaths;
-  const capitalize = options?.capitalize ?? true;
+  const capitalize = options?.capitalize ?? locale?.capitalize ?? true;
   const deduplicate = options?.deduplicate ?? true;
   const showMetadata = options?.showMetadata ?? false;
   const groupByPath = options?.groupByPath ?? false;
   const maxIssues = options?.maxIssues ?? 99;
-  const showOverflowCount = options?.showOverflowCount ?? true;
+  const showOverflowCount = options?.showOverflowCount ?? locale?.showOverflowCount ?? true;
   const unionStrategy = options?.unionStrategy ?? 'smart';
   const maxUnionDepth = options?.maxUnionDepth ?? 5;
-  const unionSeparator = options?.unionSeparator ?? ' or ';
+  const unionSeparator = options?.unionSeparator ?? locale?.unionSeparator ?? ' or ';
 
   const expanded = expandIssues(issues, unionStrategy, maxUnionDepth);
   const items: CliLine[] = [];
@@ -351,4 +374,24 @@ export function formatCliError(input: CliInput, options?: CliFormatOptions): str
   }
 
   return lines.join('\n');
+}
+
+/**
+ * Creates a reusable CLI error formatter pre-configured with shared defaults.
+ *
+ * @example
+ * ```ts
+ * import { createCliFormatter } from 'valibot-validation-error/cli';
+ * import { de } from 'valibot-validation-error/i18n';
+ * const cli = createCliFormatter({ locale: de, groupByPath: true });
+ * console.error(cli.formatCliError(result));
+ * ```
+ */
+export function createCliFormatter(defaultOptions: CliFormatOptions = {}): CliErrorFormatter {
+  return {
+    formatCliError(input, overrides) {
+      const merged = overrides ? { ...defaultOptions, ...overrides } : defaultOptions;
+      return formatCliError(input, merged);
+    },
+  };
 }

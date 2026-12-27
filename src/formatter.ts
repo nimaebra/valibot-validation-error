@@ -1,11 +1,31 @@
-import { fromError, fromIssues, fromResult, fromValiError, fromValiIssue } from './converters.js';
+import {
+  assertValid,
+  fromError,
+  fromIssues,
+  fromResult,
+  fromValiError,
+  fromValiIssue,
+  mergeValidationErrors,
+  unwrapResult,
+} from './converters.js';
 import type { ValidationError } from './error.js';
 import { createMessageBuilder } from './message-builder.js';
-import { toArray, toFieldErrors, toFirstFieldError, toFlat, toNestedErrors } from './structured.js';
+import {
+  getFieldError,
+  getFieldErrors,
+  hasFieldError,
+  toArray,
+  toFieldErrors,
+  toFirstFieldError,
+  toFlat,
+  toNestedErrors,
+} from './structured.js';
 import type {
   FlatValidationErrors,
   FormattingOptions,
   FromErrorOptions,
+  IssueSource,
+  MergeErrorSources,
   MessageBuilderOptions,
   NestedFormatOptions,
   NestedValidationErrors,
@@ -47,32 +67,56 @@ export interface ValidationErrorFormatter {
     result: SafeParseResultLike<TIssue>,
     overrides?: FormattingOptions,
   ): ValidationError<TIssue> | null;
+  /** Returns validated `output` on success, or throws a `ValidationError` on failure. */
+  unwrapResult<TOutput, TIssue extends ValiIssueLike = ValiIssueLike>(
+    result:
+      | { readonly success: true; readonly output: TOutput; readonly issues?: undefined }
+      | { readonly success: false; readonly issues: readonly TIssue[] },
+    overrides?: FormattingOptions,
+  ): TOutput;
+  /** Asserts that a `SafeParseResult` succeeded, or throws a `ValidationError`. */
+  assertValid<TOutput, TIssue extends ValiIssueLike = ValiIssueLike>(
+    result:
+      | { readonly success: true; readonly output: TOutput; readonly issues?: undefined }
+      | { readonly success: false; readonly issues: readonly TIssue[] },
+    overrides?: FormattingOptions,
+  ): asserts result is {
+    readonly success: true;
+    readonly output: TOutput;
+    readonly issues?: undefined;
+  };
+  /** Combines multiple validation error sources into one `ValidationError`, or returns `null`. */
+  mergeValidationErrors(
+    sources: MergeErrorSources,
+    overrides?: FormattingOptions,
+  ): ValidationError | null;
   /** Returns a reusable converter for `.catch(...)` pipelines. */
   toValidationError(overrides?: FromErrorOptions): (error: unknown) => ValidationError;
   /** Formats an array of issues using the cached builder (or merged overrides). */
   formatMessage(issues: readonly ValiIssueLike[], overrides?: MessageBuilderOptions): string;
   /** Returns formatted per-issue strings without the top-level prefix. */
-  toArray(issues: readonly ValiIssueLike[], overrides?: MessageBuilderOptions): string[];
+  toArray(input: IssueSource, overrides?: MessageBuilderOptions): string[];
   /** Returns `{ root: string[], nested: Record<string, string[]> }`. */
-  toFlat(
-    issues: readonly ValiIssueLike[],
-    overrides?: StructuredFormatOptions,
-  ): FlatValidationErrors;
+  toFlat(input: IssueSource, overrides?: StructuredFormatOptions): FlatValidationErrors;
   /** Returns a flat `Record<string, string[]>` map. */
-  toFieldErrors(
-    issues: readonly ValiIssueLike[],
-    overrides?: StructuredFormatOptions,
-  ): Record<string, string[]>;
+  toFieldErrors(input: IssueSource, overrides?: StructuredFormatOptions): Record<string, string[]>;
   /** Returns a `Record<string, string>` map with only the first error per field. */
   toFirstFieldError(
-    issues: readonly ValiIssueLike[],
+    input: IssueSource,
     overrides?: StructuredFormatOptions,
   ): Record<string, string>;
+  /** Returns all formatted error messages for a single field path. */
+  getFieldErrors(input: IssueSource, path: string, overrides?: StructuredFormatOptions): string[];
+  /** Returns the first formatted error message for a single field path, or `undefined`. */
+  getFieldError(
+    input: IssueSource,
+    path: string,
+    overrides?: StructuredFormatOptions,
+  ): string | undefined;
+  /** Returns `true` if a field path has at least one validation error. */
+  hasFieldError(input: IssueSource, path: string, overrides?: StructuredFormatOptions): boolean;
   /** Returns a nested error tree matching the schema structure. */
-  toNestedErrors(
-    issues: readonly ValiIssueLike[],
-    overrides?: NestedFormatOptions,
-  ): NestedValidationErrors;
+  toNestedErrors(input: IssueSource, overrides?: NestedFormatOptions): NestedValidationErrors;
 }
 
 function mergeFormatting(
@@ -97,11 +141,11 @@ function mergeFromError(
   return { ...defaults, ...overrides };
 }
 
-function mergeStructured<T extends StructuredFormatOptions>(
+function mergeStructured<T extends StructuredFormatOptions & { errorsKey?: string }>(
   defaults: FromErrorOptions,
   overrides?: T,
 ): T {
-  const base: StructuredFormatOptions = {
+  const base: StructuredFormatOptions & { errorsKey?: string } = {
     pathFormat: defaults.pathFormat,
     formatPath: defaults.formatPath,
     includeReceived: defaults.includeReceived,
@@ -111,13 +155,25 @@ function mergeStructured<T extends StructuredFormatOptions>(
     unionStrategy: defaults.unionStrategy,
     maxUnionDepth: defaults.maxUnionDepth,
     unionSeparator: defaults.unionSeparator,
+    rootKey: defaults.rootKey,
+    errorsKey: defaults.errorsKey,
   };
   return (overrides ? { ...base, ...overrides } : base) as T;
 }
 
 /**
  * Creates a reusable formatter pre-configured with shared defaults (prefix, locale preset,
- * privacy rules, path formatting, union strategy, etc.).
+ * privacy rules, path formatting, union strategy, `rootKey`, `errorsKey`, etc.).
+ *
+ * @example
+ * ```ts
+ * const fmt = createFormatter({
+ *   prefix: 'API Error',
+ *   redactPaths: ['password', 'auth.*'],
+ *   rootKey: '$form',
+ * });
+ * const err = fmt.fromResult(result);
+ * ```
  */
 export function createFormatter(defaultOptions: FromErrorOptions = {}): ValidationErrorFormatter {
   const cachedBuilder = defaultOptions.messageBuilder ?? createMessageBuilder(defaultOptions);
@@ -131,6 +187,10 @@ export function createFormatter(defaultOptions: FromErrorOptions = {}): Validati
     overrides?: FormattingOptions,
   ): ValidationError | null =>
     fromResult(result, resolveFormatting(overrides))) as ValidationErrorFormatter['fromResult'];
+
+  const formatterAssertValid: ValidationErrorFormatter['assertValid'] = (result, overrides) => {
+    assertValid(result, resolveFormatting(overrides));
+  };
 
   return {
     fromError(error, overrides) {
@@ -149,6 +209,13 @@ export function createFormatter(defaultOptions: FromErrorOptions = {}): Validati
       return fromIssues(issues, resolveFormatting(overrides));
     },
     fromResult: formatterFromResult,
+    unwrapResult(result, overrides) {
+      return unwrapResult(result, resolveFormatting(overrides));
+    },
+    assertValid: formatterAssertValid,
+    mergeValidationErrors(sources, overrides) {
+      return mergeValidationErrors(sources, resolveFormatting(overrides));
+    },
     toValidationError(overrides) {
       const merged = overrides
         ? mergeFromError(defaultOptions, overrides)
@@ -160,22 +227,31 @@ export function createFormatter(defaultOptions: FromErrorOptions = {}): Validati
       const { messageBuilder: _ignored, ...restDefaults } = defaultOptions;
       return createMessageBuilder({ ...restDefaults, ...overrides })(issues);
     },
-    toArray(issues, overrides) {
-      if (!overrides) return toArray(issues, defaultOptions);
+    toArray(input, overrides) {
+      if (!overrides) return toArray(input, defaultOptions);
       const { messageBuilder: _ignored, ...restDefaults } = defaultOptions;
-      return toArray(issues, { ...restDefaults, ...overrides });
+      return toArray(input, { ...restDefaults, ...overrides });
     },
-    toFlat(issues, overrides) {
-      return toFlat(issues, mergeStructured(defaultOptions, overrides));
+    toFlat(input, overrides) {
+      return toFlat(input, mergeStructured(defaultOptions, overrides));
     },
-    toFieldErrors(issues, overrides) {
-      return toFieldErrors(issues, mergeStructured(defaultOptions, overrides));
+    toFieldErrors(input, overrides) {
+      return toFieldErrors(input, mergeStructured(defaultOptions, overrides));
     },
-    toFirstFieldError(issues, overrides) {
-      return toFirstFieldError(issues, mergeStructured(defaultOptions, overrides));
+    toFirstFieldError(input, overrides) {
+      return toFirstFieldError(input, mergeStructured(defaultOptions, overrides));
     },
-    toNestedErrors(issues, overrides) {
-      return toNestedErrors(issues, mergeStructured(defaultOptions, overrides));
+    getFieldErrors(input, path, overrides) {
+      return getFieldErrors(input, path, mergeStructured(defaultOptions, overrides));
+    },
+    getFieldError(input, path, overrides) {
+      return getFieldError(input, path, mergeStructured(defaultOptions, overrides));
+    },
+    hasFieldError(input, path, overrides) {
+      return hasFieldError(input, path, mergeStructured(defaultOptions, overrides));
+    },
+    toNestedErrors(input, overrides) {
+      return toNestedErrors(input, mergeStructured(defaultOptions, overrides));
     },
   };
 }

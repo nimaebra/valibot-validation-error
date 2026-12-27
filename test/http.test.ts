@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import {
+  createHttpFormatter,
   PROBLEM_JSON_CONTENT_TYPE,
   toProblemDetails,
   toProblemDetailsResponse,
@@ -160,5 +161,59 @@ describe('http subpath (RFC 9457 Problem Details)', () => {
     expect(body.instance).toBe('/api/signup');
     expect(body.requestId).toBe('req_123');
     expect(Array.isArray(body.errors)).toBe(true);
+  });
+
+  it('accepts SafeParseResult, HeadersInit variants, and createHttpFormatter with merged defaults', async () => {
+    const ok = v.safeParse(OrderSchema, {
+      customer: { email: 'a@b.com' },
+      meta: { 'a/b~c': 'ok' },
+    });
+    expect(toProblemDetails(ok).errors).toEqual([]);
+
+    const fail = v.safeParse(OrderSchema, {
+      customer: { email: 'secret-bad' },
+      meta: { 'a/b~c': 42 },
+    });
+    expect(fail.success).toBe(false);
+    if (fail.success) return;
+
+    const fromRes = toProblemDetailsResponse(fail, {
+      status: 422,
+      headers: [['X-Custom', 'tuple']],
+    });
+    expect(fromRes.headers.get('content-type')).toBe('application/problem+json; charset=utf-8');
+    expect(fromRes.headers.get('x-custom')).toBe('tuple');
+
+    const overriddenCt = toProblemDetailsResponse(fail, {
+      headers: new Headers({ 'Content-Type': 'application/json' }),
+    });
+    expect(overriddenCt.headers.get('content-type')).toBe('application/json');
+
+    const httpFmt = createHttpFormatter({
+      type: 'https://api.example.com/errors/validation',
+      status: 422,
+      extensions: { service: 'orders', version: 'v1' },
+      headers: { 'x-service': 'orders', 'x-shared': 'base' },
+    });
+
+    const p = httpFmt.toProblemDetails(fail, {
+      instance: '/orders',
+      extensions: { requestId: 'req_99', version: 'v2' },
+    });
+    expect(p.type).toBe('https://api.example.com/errors/validation');
+    expect(p.service).toBe('orders');
+    expect(p.version).toBe('v2');
+    expect(p.requestId).toBe('req_99');
+
+    const pDefault = httpFmt.toProblemDetails(fail);
+    expect(pDefault.service).toBe('orders');
+
+    const r = httpFmt.toProblemDetailsResponse(fail, {
+      headers: { 'x-shared': 'override', 'x-trace': 'abc' },
+    });
+    expect(r.status).toBe(422);
+    expect(r.headers.get('x-service')).toBe('orders');
+    expect(r.headers.get('x-shared')).toBe('override');
+    expect(r.headers.get('x-trace')).toBe('abc');
   });
 });

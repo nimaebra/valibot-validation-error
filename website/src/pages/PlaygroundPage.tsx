@@ -1,3 +1,12 @@
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  RotateCcw,
+  Share2,
+  SlidersHorizontal,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnsiTerminal } from '@/components/AnsiTerminal';
 import { CodeBlock } from '@/components/CodeBlock';
 import { CodeEditor } from '@/components/CodeEditor';
@@ -18,7 +27,11 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useRoute } from '@/lib/router';
-import { decodePlaygroundState, encodePlaygroundState } from '@/lib/share';
+import {
+  decodeLegacyPlaygroundState,
+  decodePlaygroundState,
+  encodePlaygroundState,
+} from '@/lib/share';
 import { generateUsageCode } from '@/playground/codegen';
 import { PLAYGROUND_PRESETS } from '@/playground/presets';
 import {
@@ -30,27 +43,37 @@ import {
   type UnionStrategyOption,
   type WorkerEvalResponse,
 } from '@/playground/types';
-import {
-  AlertCircle,
-  Check,
-  CheckCircle2,
-  RotateCcw,
-  Share2,
-  SlidersHorizontal,
-} from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const OUTPUT_TABS: Array<{ id: PlaygroundOutputTab; label: string }> = [
   { id: 'string', label: 'String' },
-  { id: 'fields', label: 'Field Errors' },
-  { id: 'nested', label: 'Nested Tree' },
+  { id: 'fields', label: 'Fields' },
+  { id: 'nested', label: 'Nested' },
+  { id: 'json', label: 'Flat / JSON' },
+  { id: 'compare', label: 'Compare' },
   { id: 'http', label: 'RFC 9457' },
   { id: 'cli', label: 'CLI' },
-  { id: 'raw', label: 'Raw Issues' },
+  { id: 'raw', label: 'Raw' },
   { id: 'code', label: 'Code' },
 ];
 
-const LOCALES: SupportedLocaleOption[] = ['en', 'de', 'es', 'fr', 'pt', 'ja', 'zh', 'fa'];
+const LOCALES: SupportedLocaleOption[] = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'pt',
+  'ja',
+  'zh',
+  'fa',
+  'ar',
+  'it',
+  'ko',
+  'nl',
+  'pl',
+  'ru',
+  'tr',
+  'uk',
+];
 
 function createEvalWorker(): Worker {
   return new Worker(new URL('../playground/evaluator.worker.ts', import.meta.url), {
@@ -59,7 +82,7 @@ function createEvalWorker(): Worker {
 }
 
 function getInitialState(hash: string) {
-  const shared = decodePlaygroundState(hash);
+  const shared = decodeLegacyPlaygroundState(hash);
   if (shared) {
     return {
       presetId: 'custom',
@@ -136,6 +159,20 @@ export function PlaygroundPage() {
   }, [mountWorker]);
 
   useEffect(() => {
+    if (hash.startsWith('#z=')) {
+      let active = true;
+      decodePlaygroundState(hash).then((shared) => {
+        if (!active || !shared) return;
+        setPresetId('custom');
+        setSchema(shared.schema);
+        setInput(shared.input);
+        setOptions({ ...DEFAULT_PLAYGROUND_OPTIONS, ...shared.options });
+        if (shared.tab) setOutputTab(shared.tab);
+      });
+      return () => {
+        active = false;
+      };
+    }
     if (hash.startsWith('#preset=')) {
       const id = hash.slice(8);
       const match = PLAYGROUND_PRESETS.find((p) => p.id === id);
@@ -198,7 +235,7 @@ export function PlaygroundPage() {
   };
 
   const handleShare = async () => {
-    const encoded = encodePlaygroundState({ schema, input, options, tab: outputTab });
+    const encoded = await encodePlaygroundState({ schema, input, options, tab: outputTab });
     const nextUrl = `${window.location.pathname}${encoded}`;
     window.history.replaceState({}, '', nextUrl);
     try {
@@ -347,6 +384,7 @@ export function PlaygroundPage() {
               ariaLabel="Input JSON editor"
               language="json"
               value={input}
+              onFormatShortcut={formatInputJson}
               onChange={(val) => {
                 setPresetId('custom');
                 setInput(val);
@@ -355,8 +393,10 @@ export function PlaygroundPage() {
           )}
 
           <div className="border-t border-border bg-muted/40 px-3.5 py-2 text-xs text-muted-foreground">
-            Sandboxed Web Worker with 500ms timeout guard. Variable{' '}
-            <code className="font-mono text-foreground">v</code> is Valibot v1.
+            Sandboxed Web Worker (500ms guard) ·{' '}
+            <code className="font-mono text-foreground">v</code> is Valibot v1 ·{' '}
+            <code className="font-mono text-foreground">Tab</code> indents ·{' '}
+            <code className="font-mono text-foreground">⌘⇧F</code> formats JSON
           </div>
         </div>
 
@@ -636,11 +676,49 @@ export function PlaygroundPage() {
                 )}
                 {outputTab === 'nested' && (
                   <CodeBlock
-                    title="toNestedErrors(result.issues)"
+                    title="toNestedErrors(result)"
                     language="json"
                     code={JSON.stringify(evalState.nestedErrors, null, 2)}
                     compact
                   />
+                )}
+                {outputTab === 'json' && (
+                  <>
+                    <CodeBlock
+                      title="toFlat(result)"
+                      language="json"
+                      code={JSON.stringify(evalState.flatErrors, null, 2)}
+                      compact
+                    />
+                    <CodeBlock
+                      title="err.toJSON()"
+                      language="json"
+                      code={JSON.stringify(evalState.errorJson, null, 2)}
+                      compact
+                    />
+                  </>
+                )}
+                {outputTab === 'compare' && (
+                  <>
+                    <CodeBlock
+                      title="valibot-validation-error — fromResult(result).toString()"
+                      language="text"
+                      code={evalState.formattedString}
+                      compact
+                    />
+                    <CodeBlock
+                      title="Valibot built-in — v.summarize(result.issues)"
+                      language="text"
+                      code={evalState.valibotSummary}
+                      compact
+                    />
+                    <CodeBlock
+                      title="Valibot built-in — v.flatten(result.issues)"
+                      language="json"
+                      code={JSON.stringify(evalState.valibotFlatten, null, 2)}
+                      compact
+                    />
+                  </>
                 )}
                 {outputTab === 'http' && (
                   <CodeBlock

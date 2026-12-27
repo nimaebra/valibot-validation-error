@@ -1,8 +1,9 @@
 import * as v from 'valibot';
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatCliError, stripAnsi } from '../src/cli.js';
-import { fromResult } from '../src/index.js';
+import { createCliFormatter, formatCliError, stripAnsi } from '../src/cli.js';
+import { de } from '../src/i18n.js';
 import type { ValiIssueLike } from '../src/index.js';
+import { fromResult } from '../src/index.js';
 
 const UserSchema = v.object({
   email: v.pipe(v.string(), v.email()),
@@ -249,5 +250,35 @@ describe('cli subpath', () => {
         '  • email: Invalid email [validation/email]',
       ].join('\n'),
     );
+  });
+
+  it('supports locale preset and createCliFormatter factory', () => {
+    const Schema = v.object({
+      a: v.pipe(v.string(), v.minLength(3)),
+      b: v.pipe(v.string(), v.email()),
+    });
+    const res = v.safeParse(Schema, { a: 'x', b: 'bad' });
+    expect(res.success).toBe(false);
+    if (res.success) return;
+
+    const cli = createCliFormatter({ locale: de, colors: false, maxIssues: 1 });
+    expect(cli.formatCliError(res)).toBe(
+      [
+        '✖ Validierungsfehler (2 issues)',
+        '  • a: Invalid length: Expected >=3 but received 1',
+        '  ...und 1 weiterer Fehler',
+      ].join('\n'),
+    );
+
+    expect(cli.formatCliError(res, { header: 'Eigener Titel', maxIssues: 2 })).toBe(
+      [
+        '✖ Eigener Titel (2 issues)',
+        '  • a: Invalid length: Expected >=3 but received 1',
+        '  • b: Invalid email',
+      ].join('\n'),
+    );
+
+    const ok = v.safeParse(v.string(), 'ok');
+    expect(cli.formatCliError(ok)).toBe('');
   });
 });

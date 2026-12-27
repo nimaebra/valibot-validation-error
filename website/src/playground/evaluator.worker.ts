@@ -4,6 +4,7 @@ import {
   fromResult,
   toFieldErrors,
   toFirstFieldError,
+  toFlat,
   toNestedErrors,
 } from 'valibot-validation-error';
 import { formatCliError } from 'valibot-validation-error/cli';
@@ -94,6 +95,10 @@ self.onmessage = (event: MessageEvent<WorkerEvalRequest>) => {
         formattedString: '',
         fieldErrors: {},
         firstFieldError: {},
+        flatErrors: { root: [], nested: {} },
+        errorJson: {},
+        valibotSummary: '',
+        valibotFlatten: {},
         nestedErrors: {},
         problemDetails: {},
         cliAnsi: '',
@@ -125,7 +130,7 @@ self.onmessage = (event: MessageEvent<WorkerEvalRequest>) => {
 
     const fmt = createFormatter(sharedOpts);
     const err = fmt.fromResult(result) ?? fromResult(result, sharedOpts);
-    const problemDetails = toProblemDetails(result.issues, {
+    const problemDetails = toProblemDetails(result, {
       status: options.httpStatus,
       instance: options.httpInstance || undefined,
       includeReceived: options.includeReceived,
@@ -136,6 +141,7 @@ self.onmessage = (event: MessageEvent<WorkerEvalRequest>) => {
       extensions: { requestId: 'req_demo_01' },
     });
     const cliAnsi = formatCliError(result, {
+      locale: localePreset,
       colors: true,
       pathFormat: options.pathFormat,
       includeReceived: options.includeReceived,
@@ -147,6 +153,9 @@ self.onmessage = (event: MessageEvent<WorkerEvalRequest>) => {
       showMetadata: options.cliShowMetadata,
     });
 
+    const valibotSummary = v.summarize(result.issues);
+    const valibotFlatten = v.flatten(result.issues);
+
     const res: WorkerEvalResponse = {
       id,
       ok: true,
@@ -155,9 +164,21 @@ self.onmessage = (event: MessageEvent<WorkerEvalRequest>) => {
       durationMs,
       parsedOutput: '',
       formattedString: err ? err.toString() : '',
-      fieldErrors: toFieldErrors(result.issues, sharedOpts),
-      firstFieldError: toFirstFieldError(result.issues, sharedOpts),
-      nestedErrors: toNestedErrors(result.issues, sharedOpts),
+      fieldErrors: toFieldErrors(result, sharedOpts),
+      firstFieldError: toFirstFieldError(result, sharedOpts),
+      flatErrors: toFlat(result, sharedOpts),
+      errorJson: safeJsonClone(
+        err
+          ? err.toJSON({
+              pathFormat: options.pathFormat,
+              includeReceived: options.includeReceived,
+              redactPaths,
+            })
+          : {},
+      ) as Record<string, unknown>,
+      valibotSummary,
+      valibotFlatten: safeJsonClone(valibotFlatten) as Record<string, unknown>,
+      nestedErrors: toNestedErrors(result, sharedOpts),
       problemDetails: safeJsonClone(problemDetails) as Record<string, unknown>,
       cliAnsi,
       rawIssues: safeJsonClone(result.issues) as unknown[],

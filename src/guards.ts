@@ -7,6 +7,11 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 /**
  * Checks whether an unknown value is an instance of `ValidationError` from this package copy.
+ *
+ * @example
+ * ```ts
+ * if (isValidationError(err)) console.error(err.details);
+ * ```
  */
 export function isValidationError(error: unknown): error is ValidationError {
   return error instanceof ValidationError;
@@ -14,6 +19,11 @@ export function isValidationError(error: unknown): error is ValidationError {
 
 /**
  * Cross-realm and multi-version safe duck-typed guard for `ValidationError`-like objects.
+ *
+ * @example
+ * ```ts
+ * if (isValidationErrorLike(err)) return err.toJSON();
+ * ```
  */
 export function isValidationErrorLike(error: unknown): error is ValidationError {
   return (
@@ -26,6 +36,11 @@ export function isValidationErrorLike(error: unknown): error is ValidationError 
 
 /**
  * Cross-realm and multi-version safe duck-typed guard for Valibot `ValiError`-like objects.
+ *
+ * @example
+ * ```ts
+ * if (isValiErrorLike(err)) return toProblemDetailsResponse(err, { status: 422 });
+ * ```
  */
 export function isValiErrorLike(error: unknown): error is ValiErrorLike {
   if (

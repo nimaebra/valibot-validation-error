@@ -1,7 +1,7 @@
 packages:
-  - '.'
-  - 'website'
+  - "."
+  - "website"
 allowBuilds:
-  '@biomejs/biome': true
+  "@biomejs/biome": true
   esbuild: true
-  '@tailwindcss/oxide': true
+  "@tailwindcss/oxide": true

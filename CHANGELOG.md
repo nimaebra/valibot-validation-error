@@ -2,6 +2,55 @@
 
 All notable changes to `valibot-validation-error` are documented in this file.
 
+## 1.2.0
+
+Additive feature, privacy, security, DX, website, and documentation release. Bumps minimum runtime engine to **Node `>=20.0.0`** (Node 18 is EOL) while keeping `valibot` `^1.0.0` as an optional peer dependency and zero runtime dependencies.
+
+### Features
+
+- **Control-Flow & Multi-Source Merging (`.`):**
+  - Added `unwrapResult(result, options?)` returning typed `output` or throwing a privacy-safe `ValidationError`.
+  - Added `assertValid(result, options?)` TypeScript assertion guard narrowing `result` in-place or throwing `ValidationError`.
+  - Added `mergeValidationErrors(sources, options?)` accepting arrays or keyed records (e.g. `{ params, query, body }`) across heterogeneous schemas with immutable leading object path prefixes.
+- **Uniform `IssueSource` & Field Lookups (`.` / `./http` / `./cli`):**
+  - Exported `IssueSource`, `ValidationErrorLikeInput`, and `MergeErrorSources`.
+  - Structured helpers (`toArray`, `toFlat`, `toFieldErrors`, `toFirstFieldError`, `toNestedErrors`) and HTTP/CLI helpers now accept `ValidationError`, `ValiError`, `SafeParseResult`, or raw `issues[]` uniformly (successful `SafeParseResult` yields empty outputs).
+  - Added prototype-pollution-safe `getFieldError(input, path, options?)`, `getFieldErrors(input, path, options?)`, and `hasFieldError(input, path, options?)`.
+- **Formatter Factory Polish & Subpath Factories:**
+  - Bound `unwrapResult`, `assertValid`, `mergeValidationErrors`, `getFieldError`, `getFieldErrors`, and `hasFieldError` onto `ValidationErrorFormatter` / `createFormatter`, plus default `rootKey` and `errorsKey` options.
+  - Added `createHttpFormatter(defaultOptions?)` (`./http`) merging `extensions` and `headers`, and `createCliFormatter(defaultOptions?)` (`./cli`).
+  - Added `HeadersInit`-compatible `ResponseHeadersInit` support in `toProblemDetailsResponse` (safe across non-DOM TypeScript lib configs) with case-insensitive `Content-Type` handling.
+  - Added optional `locale?: CliLocalePreset` option to `./cli` without coupling `./cli` to `./i18n`.
+- **16 Tree-Shakeable i18n Presets (`./i18n`):**
+  - Added 8 new locales: `ar`, `it`, `ko`, `nl`, `pl`, `ru`, `tr`, and `uk` (16 total). Single-locale preset imports remain ~180 B gzipped.
+- **Performance:**
+  - Added a bounded 256-entry compiled regex cache and bracketed special-character key normalization (e.g. `meta["api-key"]` matches `**.api-key`) to `redactPaths`.
+  - Split internal `flatFromIssues` / `fieldErrorsFromIssues` paths so `ValidationError` methods skip unnecessary input checks and keep minimal `fromValiError` at 3.2 KB gzipped.
+
+### Security & Privacy
+
+- **Fixed `./standard-schema` privacy leak:** `fromStandardResult` / `fromStandardIssues` now preserve native Valibot issue metadata when present so default `includeReceived: false` redaction and `redactPaths` apply identically to `fromResult`, and infer stripped Valibot-style `: Received ...` / `but received "..."` literals for non-Valibot stripped issues.
+- **Resolved all 5 dev-dependency vulnerabilities (`pnpm audit`: 0 vulnerabilities):** Upgraded `vitest` to `^5.1.2` (fixing 2 critical `tinypool` RCE advisories and 3 moderate `vitest`/`@vitest/mocker` advisories).
+
+### Package & Tooling Upgrades
+
+- Upgraded `@biomejs/biome` to `^2.6.12` (migrated `biome.json` to v2), `@types/node` to `^24.0.0`, `@vitest/coverage-v8` to `^5.1.2`, `esbuild` to `^0.28.2`, `tsdown` to `^0.23.13`, `valibot` devDep to `^1.6.0`.
+- Upgraded website to `vite` `^8.4.6`, `@vitejs/plugin-react` `^6.4.0`, `lucide-react` `^1.96.0` (with inline GitHub SVG icon), and replaced the redundant `cn` package with local `clsx` + `tailwind-merge`.
+- Exported `./package.json` in `package.json`.
+
+### Website, Docs & Playground
+
+- Added route-level `React.lazy()` code-splitting and Rolldown `manualChunks`, dropping the initial app chunk from 1,004 KB to 138 KB (43.6 KB gzip) with zero `>500 KB` chunk warnings.
+- Added semantic `<Link>` navigation, `favicon.svg`, Open Graph / Twitter Card tags, per-route `<title>` / `<meta description>`, `robots.txt`, `sitemap.xml`, `llms.txt`, and `llms-full.txt`.
+- Added `<RichText />` inline formatting, mobile collapsible docs drawer, TOC `IntersectionObserver` scroll-spy, heading anchors, keyboard-navigable `SearchModal` with section deep-links, and 3 new docs pages (`vs-valibot-builtins`, `api-reference`, `changelog`).
+- Upgraded Playground `CodeEditor` (line numbers, `Tab`/`Shift+Tab` indent, `⌘⇧F` JSON format), compressed `#z=` share URLs (`CompressionStream` with legacy `#s=` fallback), 16 locales, `Flat / JSON` tab, and live `Compare` tab (`v.summarize()` & `v.flatten()`).
+
+### DX & CI
+
+- Configured `@vitest/coverage-v8` thresholds (`lines: 95, functions: 95, statements: 95, branches: 90`).
+- Added 4 new examples (`unwrap-and-assert.ts`, `merge-errors.ts`, `field-lookups.ts`, `subpath-formatters.ts`) and `test/examples.test.ts` smoke tests executed in CI.
+- Added `@example` JSDoc blocks to public exports, unified scripts (`typecheck`, `test:coverage`, `check:web`, `check:all`), and updated CI Node matrix to `[20, 22, 24]`.
+
 ## 1.1.0
 
 100% backward-compatible feature and DX release adding configured formatters, form-ready structured outputs, granular path redaction, RFC 9457 Response helpers, CLI grouping, prototype-pollution hardening, and the interactive documentation & playground website.

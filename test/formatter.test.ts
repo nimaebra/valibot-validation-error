@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import { de } from '../src/i18n.js';
-import { createFormatter, isValidationError } from '../src/index.js';
+import { createFormatter, isValidationError, type ValidationErrorFormatter } from '../src/index.js';
 
 describe('createFormatter', () => {
   const SignupSchema = v.object({
@@ -81,5 +81,61 @@ describe('createFormatter', () => {
     expect(fmt.toValidationError({ prefix: 'Catch' })(new v.ValiError(fail.issues)).message).toBe(
       'Catch: Invalid type: Expected string but received number',
     );
+  });
+
+  it('supports rootKey, errorsKey, unwrapResult, assertValid, mergeValidationErrors, and field lookups', () => {
+    const FormSchema = v.pipe(
+      v.object({
+        email: v.pipe(v.string(), v.email()),
+      }),
+      v.check(() => false, 'Form check failed'),
+    );
+    const fmt: ValidationErrorFormatter = createFormatter({
+      prefix: 'Form error',
+      rootKey: '$form',
+      errorsKey: 'messages',
+    });
+
+    const ok = v.safeParse(v.string(), 'valid');
+    expect(fmt.unwrapResult(ok)).toBe('valid');
+    fmt.assertValid(ok);
+    expect(ok.output).toBe('valid');
+
+    const fail = v.safeParse(FormSchema, { email: 'bad' });
+    expect(fail.success).toBe(false);
+    if (fail.success) return;
+
+    expect(() => fmt.unwrapResult(fail)).toThrow('Form error:');
+    expect(() => fmt.assertValid(fail)).toThrow('Form error:');
+    expect(fmt.toFieldErrors(fail)).toEqual({
+      email: ['Invalid email'],
+      $form: ['Form check failed'],
+    });
+    expect(fmt.toNestedErrors(fail)).toEqual({
+      messages: ['Form check failed'],
+      email: { messages: ['Invalid email'] },
+    });
+    expect(fmt.getFieldError(fail, '$form')).toBe('Form check failed');
+    expect(fmt.getFieldErrors(fail, 'email')).toEqual(['Invalid email']);
+    expect(fmt.hasFieldError(fail, 'email')).toBe(true);
+    expect(fmt.hasFieldError(fail, 'other')).toBe(false);
+
+    const merged = fmt.mergeValidationErrors({ payload: fail, empty: ok });
+    expect(merged?.message).toContain('Form error: ');
+    expect(merged?.message).toContain('"payload.email"');
+
+    // Cover overrides with messageBuilder default and toArray / formatMessage overrides
+    const withBuilder: ValidationErrorFormatter = createFormatter({
+      prefix: 'Ignored',
+      messageBuilder: () => 'Built',
+    });
+    expect(withBuilder.fromResult(fail).message).toBe('Built');
+    expect(withBuilder.fromResult(fail, { prefix: 'Overridden' }).message).toContain(
+      'Overridden: ',
+    );
+    expect(withBuilder.toArray(fail, { includePath: false })[0]).toBe('Invalid email');
+    expect(withBuilder.toArray(fail)).toHaveLength(2);
+    expect(withBuilder.formatMessage(fail.issues)).toBe('Built');
+    expect(withBuilder.fromError(new Error('boom')).message).toBe('boom');
   });
 });

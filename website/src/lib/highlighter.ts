@@ -1,4 +1,4 @@
-import { type HighlighterCore, createHighlighterCore } from 'shiki/core';
+import { createHighlighterCore, type HighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import langBash from 'shiki/langs/bash.mjs';
 import langJson from 'shiki/langs/json.mjs';

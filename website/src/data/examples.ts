@@ -1,11 +1,5 @@
 export type ExampleCategory =
-  | 'All'
-  | 'Forms'
-  | 'HTTP APIs'
-  | 'CLI'
-  | 'Privacy'
-  | 'i18n'
-  | 'Standard Schema';
+  'All' | 'Forms' | 'HTTP APIs' | 'CLI' | 'Privacy' | 'i18n' | 'Standard Schema';
 
 export interface ExampleItem {
   id: string;
@@ -154,15 +148,78 @@ console.error(fmt.fromResult(result).toString());`,
     title: 'Standard Schema v1 (Zero Valibot Import)',
     category: 'Standard Schema',
     description:
-      'Format Standard Schema v1 validation results from any compliant validator without installing valibot.',
+      'Format Standard Schema v1 validation results from any compliant validator with privacy redaction by default and without installing valibot.',
     code: `import { fromStandardResult } from 'valibot-validation-error/standard-schema';
 
 const result = await schema['~standard'].validate(input);
 const err = fromStandardResult(result);
 if (err) console.error(err.toFieldErrors());`,
     preview: `{
-  "email": ["Invalid email address"],
+  "email": ["Invalid email"],
   "tags[0]": ["Expected non-empty string"]
 }`,
+  },
+  {
+    id: 'unwrap-and-assert',
+    title: 'unwrapResult & assertValid (Control Flow)',
+    category: 'Privacy',
+    description:
+      'Unwrap typed output directly or narrow a SafeParseResult in-place while throwing a privacy-safe ValidationError on failure.',
+    code: `import * as v from 'valibot';
+import { assertValid, unwrapResult } from 'valibot-validation-error';
+
+const user = unwrapResult(v.safeParse(UserSchema, payload), {
+  prefix: 'Invalid signup',
+});
+
+const res = v.safeParse(ConfigSchema, env);
+assertValid(res, { prefix: 'Bad env' });
+console.log(res.output.PORT);`,
+    preview: `ValidationError: Invalid signup: Invalid email at "email"`,
+  },
+  {
+    id: 'merge-validation-errors',
+    title: 'Merge params, query & body Errors',
+    category: 'HTTP APIs',
+    description:
+      'Validate multiple request segments independently and combine all issues into one ValidationError with immutable path prefixes.',
+    code: `import { mergeValidationErrors } from 'valibot-validation-error';
+import { toProblemDetailsResponse } from 'valibot-validation-error/http';
+
+const merged = mergeValidationErrors({
+  params: v.safeParse(ParamsSchema, req.params),
+  query: v.safeParse(QuerySchema, req.query),
+  body: v.safeParse(BodySchema, req.body),
+});
+
+if (merged) {
+  return toProblemDetailsResponse(merged, { status: 422, instance: req.url });
+}`,
+    preview: `{
+  "status": 422,
+  "detail": "Invalid UUID at /params/id; Invalid type: Expected number but received string at /query/limit"
+}`,
+  },
+  {
+    id: 'http-formatter-factory',
+    title: 'Reusable createHttpFormatter & Field Lookups',
+    category: 'HTTP APIs',
+    description:
+      'Configure RFC 9457 type URI, default status, headers, and extensions once, and check individual fields ergonomically.',
+    code: `import { getFieldError, hasFieldError } from 'valibot-validation-error';
+import { createHttpFormatter } from 'valibot-validation-error/http';
+
+const httpErr = createHttpFormatter({
+  type: 'https://api.example.com/errors/validation',
+  status: 422,
+  headers: { 'x-api-version': '1' },
+  extensions: { service: 'orders' },
+});
+
+if (hasFieldError(result, 'email')) {
+  console.log(getFieldError(result, 'email'));
+}
+return httpErr.toProblemDetailsResponse(result, { instance: '/orders' });`,
+    preview: `Invalid email`,
   },
 ];

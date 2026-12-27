@@ -1,27 +1,37 @@
 import * as v from 'valibot';
 import { describe, expectTypeOf, it } from 'vitest';
-import { formatCliError } from '../src/cli.js';
-import { toProblemDetailsResponse } from '../src/http.js';
+import { type CliErrorFormatter, createCliFormatter, formatCliError } from '../src/cli.js';
 import {
-  type LocalePreset,
+  createHttpFormatter,
+  type HttpErrorFormatter,
+  toProblemDetailsResponse,
+} from '../src/http.js';
+import {
   createLocalizedMessageBuilder,
   de,
   getLocalePreset,
+  type LocalePreset,
 } from '../src/i18n.js';
 import {
-  type MessageBuilder,
-  type NestedValidationErrors,
-  type SafeParseResultLike,
-  type ValiErrorLike,
-  type ValidationError,
-  type ValidationErrorFormatter,
+  assertValid,
   createFormatter,
   fromIssues,
   fromResult,
   fromValiError,
   fromValiIssue,
+  getFieldError,
+  getFieldErrors,
+  hasFieldError,
+  type MessageBuilder,
+  mergeValidationErrors,
+  type NestedValidationErrors,
+  type SafeParseResultLike,
   toFirstFieldError,
   toNestedErrors,
+  unwrapResult,
+  type ValidationError,
+  type ValidationErrorFormatter,
+  type ValiErrorLike,
 } from '../src/index.js';
 import { fromStandardResult } from '../src/standard-schema.js';
 
@@ -97,5 +107,27 @@ describe('type compatibility with real valibot v1', () => {
     } else {
       expectTypeOf(fmt.fromResult(res)).toEqualTypeOf<null>();
     }
+  });
+
+  it('typechecks v1.2.0 unwrapResult, assertValid, mergeValidationErrors, lookups, and subpath factories', () => {
+    const res = v.safeParse(Schema, { email: 'a@b.com', age: 21 });
+    expectTypeOf(unwrapResult(res)).toEqualTypeOf<v.InferOutput<typeof Schema>>();
+
+    assertValid(res);
+    expectTypeOf(res.output).toEqualTypeOf<v.InferOutput<typeof Schema>>();
+
+    const fmt: ValidationErrorFormatter = createFormatter({ rootKey: '$form' });
+    const res2 = v.safeParse(Schema, { email: 'a@b.com', age: 21 });
+    fmt.assertValid(res2);
+    expectTypeOf(res2.output).toEqualTypeOf<v.InferOutput<typeof Schema>>();
+
+    const res3 = v.safeParse(Schema, { email: 'a@b.com', age: 21 });
+    expectTypeOf(mergeValidationErrors({ a: res3 })).toEqualTypeOf<ValidationError | null>();
+    expectTypeOf(getFieldError(res3, 'email')).toEqualTypeOf<string | undefined>();
+    expectTypeOf(getFieldErrors(res3, 'email')).toEqualTypeOf<string[]>();
+    expectTypeOf(hasFieldError(res3, 'email')).toEqualTypeOf<boolean>();
+
+    expectTypeOf(createHttpFormatter({ status: 422 })).toEqualTypeOf<HttpErrorFormatter>();
+    expectTypeOf(createCliFormatter({ locale: de })).toEqualTypeOf<CliErrorFormatter>();
   });
 });

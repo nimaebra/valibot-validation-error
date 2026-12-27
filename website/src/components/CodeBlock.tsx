@@ -1,8 +1,8 @@
-import { Button } from '@/components/ui/button';
-import { highlightCode, normalizeLanguage } from '@/lib/highlighter';
-import { cn } from 'cn';
 import { Check, Copy } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { highlightCode, normalizeLanguage } from '@/lib/highlighter';
+import { cn } from '@/lib/utils';
 
 interface CodeBlockProps {
   code: string;

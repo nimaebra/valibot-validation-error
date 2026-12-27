@@ -1,46 +1,81 @@
 import {
+  type HttpErrorFormatter,
   PROBLEM_JSON_CONTENT_TYPE,
   type ProblemDetailErrorItem,
   type ProblemDetails,
   type ProblemDetailsOptions,
   type ProblemDetailsResponseOptions,
-  type ValidationErrorLikeInput,
+  type ResponseHeadersInit,
 } from './http-types.js';
+import { extractIssues } from './input.js';
 import { createMessageBuilder } from './message-builder.js';
 import { formatPath } from './path.js';
 import { capitalizeFirst, sanitizeIssueMessage, shouldRedactPath } from './sanitize.js';
 import { defineSafeProp } from './structured.js';
 import { expandIssues } from './sub-issues.js';
-import type { MessageBuilderOptions, ValiErrorLike, ValiIssueLike } from './types.js';
+import type { IssueSource, MessageBuilderOptions, ValiIssueLike } from './types.js';
 
 export {
+  type HttpErrorFormatter,
+  type IssueSource,
   PROBLEM_JSON_CONTENT_TYPE,
   type ProblemDetailErrorItem,
   type ProblemDetails,
   type ProblemDetailsOptions,
   type ProblemDetailsResponseOptions,
+  type ResponseHeadersInit,
+  type ValidationErrorLikeInput,
 } from './http-types.js';
 
 const RESERVED_PROBLEM_KEYS = new Set(['type', 'title', 'status', 'detail', 'instance', 'errors']);
 
-function extractIssues(
-  input: ValidationErrorLikeInput | ValiErrorLike | readonly ValiIssueLike[],
-): readonly ValiIssueLike[] {
-  if (Array.isArray(input)) {
-    return input;
+function applyHeaders(target: Headers, source?: ResponseHeadersInit): void {
+  if (!source) return;
+  if (source instanceof Headers) {
+    source.forEach((value, key) => {
+      target.set(key, value);
+    });
+    return;
   }
-  if ('details' in input && Array.isArray(input.details)) {
-    return input.details;
+  if (Array.isArray(source)) {
+    for (let i = 0; i < source.length; i++) {
+      const entry = source[i];
+      if (entry) target.set(entry[0], entry[1]);
+    }
+    return;
   }
-  return (input as ValiErrorLike).issues;
+  const record = source as Record<string, string>;
+  const keys = Object.keys(record);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    if (key === undefined) continue;
+    const value = record[key];
+    if (value !== undefined) target.set(key, value);
+  }
+}
+
+function mergeHeaders(base?: ResponseHeadersInit, override?: ResponseHeadersInit): Headers {
+  const headers = new Headers();
+  applyHeaders(headers, base);
+  applyHeaders(headers, override);
+  if (!headers.has('content-type')) {
+    headers.set('content-type', `${PROBLEM_JSON_CONTENT_TYPE}; charset=utf-8`);
+  }
+  return headers;
 }
 
 /**
- * Converts a `ValidationError`, `ValiError`, or raw Valibot `issues` array into an
- * RFC 9457 / RFC 7807 Problem Details JSON object using RFC 6901 JSON Pointers.
+ * Converts a `ValidationError`, `ValiError`, `SafeParseResult`, or raw Valibot `issues` array
+ * into an RFC 9457 / RFC 7807 Problem Details JSON object using RFC 6901 JSON Pointers.
+ *
+ * @example
+ * ```ts
+ * import { toProblemDetails } from 'valibot-validation-error/http';
+ * const problem = toProblemDetails(result, { status: 422, instance: '/api/orders' });
+ * ```
  */
 export function toProblemDetails(
-  input: ValidationErrorLikeInput | ValiErrorLike | readonly ValiIssueLike[],
+  input: IssueSource,
   options?: ProblemDetailsOptions,
 ): ProblemDetails {
   const issues = extractIssues(input);
@@ -120,19 +155,67 @@ export function toProblemDetails(
 
 /**
  * Returns a standard Fetch API `Response` containing an RFC 9457 Problem Details JSON body
- * with `Content-Type: application/problem+json; charset=utf-8`.
+ * with `Content-Type: application/problem+json; charset=utf-8` (unless overridden).
+ *
+ * @example
+ * ```ts
+ * import { toProblemDetailsResponse } from 'valibot-validation-error/http';
+ * return toProblemDetailsResponse(result, { status: 422 });
+ * ```
  */
 export function toProblemDetailsResponse(
-  input: ValidationErrorLikeInput | ValiErrorLike | readonly ValiIssueLike[],
+  input: IssueSource,
   options?: ProblemDetailsResponseOptions,
 ): Response {
   const problem = toProblemDetails(input, options);
-  const headers: Record<string, string> = {
-    'content-type': `${PROBLEM_JSON_CONTENT_TYPE}; charset=utf-8`,
-    ...options?.headers,
-  };
+  const headers = mergeHeaders(undefined, options?.headers);
   return new Response(JSON.stringify(problem), {
     status: problem.status,
     headers,
   });
+}
+
+/**
+ * Creates a reusable RFC 9457 HTTP error formatter bound to shared default options,
+ * merging `extensions` and `headers` across defaults and per-call overrides.
+ *
+ * @example
+ * ```ts
+ * import { createHttpFormatter } from 'valibot-validation-error/http';
+ * const httpError = createHttpFormatter({
+ *   type: 'https://api.example.com/errors/validation',
+ *   status: 422,
+ *   headers: { 'x-api-version': '1' },
+ * });
+ * return httpError.toProblemDetailsResponse(result, { instance: '/orders' });
+ * ```
+ */
+export function createHttpFormatter(
+  defaultOptions: ProblemDetailsResponseOptions = {},
+): HttpErrorFormatter {
+  const mergeOpts = (overrides?: ProblemDetailsOptions): ProblemDetailsOptions => {
+    if (!overrides) return defaultOptions;
+    const extensions =
+      defaultOptions.extensions || overrides.extensions
+        ? { ...defaultOptions.extensions, ...overrides.extensions }
+        : undefined;
+    return extensions
+      ? { ...defaultOptions, ...overrides, extensions }
+      : { ...defaultOptions, ...overrides };
+  };
+
+  return {
+    toProblemDetails(input, overrides) {
+      return toProblemDetails(input, mergeOpts(overrides));
+    },
+    toProblemDetailsResponse(input, overrides) {
+      const merged = mergeOpts(overrides);
+      const headers = mergeHeaders(defaultOptions.headers, overrides?.headers);
+      const problem = toProblemDetails(input, merged);
+      return new Response(JSON.stringify(problem), {
+        status: problem.status,
+        headers,
+      });
+    },
+  };
 }

@@ -21,5 +21,23 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     emptyOutDir: true,
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/shiki') || id.includes('node_modules/@shikijs')) {
+            return 'shiki';
+          }
+          if (id.includes('node_modules/valibot')) {
+            return 'valibot';
+          }
+          if (id.includes('node_modules/@base-ui')) {
+            return 'ui';
+          }
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+            return 'react';
+          }
+        },
+      },
+    },
   },
 });

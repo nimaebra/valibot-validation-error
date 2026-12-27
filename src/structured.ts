@@ -1,3 +1,4 @@
+import { extractIssues } from './input.js';
 import { formatIssuesToArray } from './message-builder.js';
 import { formatPath as defaultFormatPath, findSetIndex } from './path.js';
 import {
@@ -10,6 +11,7 @@ import { type ExpandedIssueNode, expandIssues } from './sub-issues.js';
 import type {
   FlatValidationErrors,
   IssuePathItemLike,
+  IssueSource,
   MessageBuilderOptions,
   NestedFormatOptions,
   NestedValidationErrors,
@@ -32,13 +34,16 @@ export function defineSafeProp<T>(target: object, key: string, value: T): void {
 }
 
 /**
- * Converts an array of Valibot issues into an array of formatted strings (without prefix).
+ * Converts any `IssueSource` (`issues[]`, `SafeParseResult`, `ValiError`, or `ValidationError`)
+ * into an array of formatted strings (without prefix).
+ *
+ * @example
+ * ```ts
+ * const messages = toArray(result);
+ * ```
  */
-export function toArray(
-  issues: readonly ValiIssueLike[],
-  options?: MessageBuilderOptions,
-): string[] {
-  return formatIssuesToArray(issues, options);
+export function toArray(input: IssueSource, options?: MessageBuilderOptions): string[] {
+  return formatIssuesToArray(extractIssues(input), options);
 }
 
 function formatKey(
@@ -129,10 +134,8 @@ function collectFlatNode(
   for (const e of leaves) addEntry(out, e.key, e.msg, opts.deduplicate);
 }
 
-/**
- * Converts Valibot issues into `{ root: string[], nested: Record<string, string[]> }`.
- */
-export function toFlat(
+/** @internal */
+export function flatFromIssues(
   issues: readonly ValiIssueLike[],
   options?: StructuredFormatOptions,
 ): FlatValidationErrors {
@@ -158,15 +161,12 @@ export function toFlat(
   return out;
 }
 
-/**
- * Converts Valibot issues into a flat `Record<string, string[]>` map.
- * Root-level issues are grouped under `options.rootKey` (default `'_root'`).
- */
-export function toFieldErrors(
+/** @internal */
+export function fieldErrorsFromIssues(
   issues: readonly ValiIssueLike[],
   options?: StructuredFormatOptions,
 ): Record<string, string[]> {
-  const flat = toFlat(issues, options);
+  const flat = flatFromIssues(issues, options);
   if (flat.root.length > 0) {
     defineSafeProp(flat.nested, options?.rootKey ?? '_root', flat.root);
   }
@@ -174,14 +174,50 @@ export function toFieldErrors(
 }
 
 /**
- * Converts Valibot issues into a `Record<string, string>` map containing only
+ * Converts any `IssueSource` into `{ root: string[], nested: Record<string, string[]> }`.
+ *
+ * @example
+ * ```ts
+ * const { root, nested } = toFlat(result);
+ * ```
+ */
+export function toFlat(
+  input: IssueSource,
+  options?: StructuredFormatOptions,
+): FlatValidationErrors {
+  return flatFromIssues(extractIssues(input), options);
+}
+
+/**
+ * Converts any `IssueSource` into a flat `Record<string, string[]>` map.
+ * Root-level issues are grouped under `options.rootKey` (default `'_root'`).
+ *
+ * @example
+ * ```ts
+ * const errors = toFieldErrors(result, { rootKey: '$form' });
+ * ```
+ */
+export function toFieldErrors(
+  input: IssueSource,
+  options?: StructuredFormatOptions,
+): Record<string, string[]> {
+  return fieldErrorsFromIssues(extractIssues(input), options);
+}
+
+/**
+ * Converts any `IssueSource` into a `Record<string, string>` map containing only
  * the first error message per field (useful for inline form validation).
+ *
+ * @example
+ * ```ts
+ * const firstErrors = toFirstFieldError(result);
+ * ```
  */
 export function toFirstFieldError(
-  issues: readonly ValiIssueLike[],
+  input: IssueSource,
   options?: StructuredFormatOptions,
 ): Record<string, string> {
-  const fields = toFieldErrors(issues, options);
+  const fields = toFieldErrors(input, options);
   const result: Record<string, string> = {};
   const keys = Object.keys(fields);
   for (let i = 0; i < keys.length; i++) {
@@ -193,6 +229,61 @@ export function toFirstFieldError(
     }
   }
   return result;
+}
+
+/**
+ * Returns all formatted error messages for a specific field path (or `[]` if none).
+ * Prototype-pollution safe via `Object.prototype.hasOwnProperty`.
+ *
+ * @example
+ * ```ts
+ * const emailErrors = getFieldErrors(result, 'email');
+ * ```
+ */
+export function getFieldErrors(
+  input: IssueSource,
+  path: string,
+  options?: StructuredFormatOptions,
+): string[] {
+  const fields = toFieldErrors(input, options);
+  if (hasOwn.call(fields, path)) {
+    return fields[path] ?? [];
+  }
+  return [];
+}
+
+/**
+ * Returns the first formatted error message for a specific field path, or `undefined`.
+ *
+ * @example
+ * ```ts
+ * const emailError = getFieldError(result, 'email');
+ * ```
+ */
+export function getFieldError(
+  input: IssueSource,
+  path: string,
+  options?: StructuredFormatOptions,
+): string | undefined {
+  return getFieldErrors(input, path, options)[0];
+}
+
+/**
+ * Returns `true` when at least one validation error exists for the given field path.
+ *
+ * @example
+ * ```ts
+ * if (hasFieldError(result, 'password')) {
+ *   // highlight password input
+ * }
+ * ```
+ */
+export function hasFieldError(
+  input: IssueSource,
+  path: string,
+  options?: StructuredFormatOptions,
+): boolean {
+  return getFieldErrors(input, path, options).length > 0;
 }
 
 function getSegmentKey(item: IssuePathItemLike): string {
@@ -298,14 +389,20 @@ function collectNestedNode(
 }
 
 /**
- * Converts Valibot issues into a nested error tree mirroring the schema structure.
+ * Converts any `IssueSource` into a nested error tree mirroring the schema structure.
  * Container and leaf messages are stored under `options.errorsKey` (default `'_errors'`).
+ *
+ * @example
+ * ```ts
+ * const tree = toNestedErrors(result, { errorsKey: 'messages' });
+ * ```
  */
 export function toNestedErrors(
-  issues: readonly ValiIssueLike[],
+  input: IssueSource,
   options?: NestedFormatOptions,
 ): NestedValidationErrors {
   const root: Record<string, unknown> = {};
+  const issues = extractIssues(input);
   if (issues.length === 0) return root as NestedValidationErrors;
 
   const opts = {

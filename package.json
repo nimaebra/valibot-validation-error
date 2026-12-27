@@ -1,6 +1,6 @@
 {
   "name": "valibot-validation-error",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Convert Valibot v1 validation errors and issues into clean, human-readable, developer- and user-friendly error messages.",
   "license": "MIT",
   "repository": {
@@ -15,9 +15,14 @@
   "sideEffects": false,
   "packageManager": "pnpm@11.29.1",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   },
-  "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -71,7 +76,8 @@
         "types": "./dist/i18n.d.cts",
         "default": "./dist/i18n.cjs"
       }
-    }
+    },
+    "./package.json": "./package.json"
   },
   "dependencies": {},
   "peerDependencies": {
@@ -84,20 +90,23 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.0",
-    "@biomejs/biome": "^1.9.4",
-    "@types/node": "^22.10.0",
-    "esbuild": "^0.25.0",
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
     "publint": "^0.3.0",
-    "tsdown": "^0.23.12",
-    "typescript": "^5.7.0",
-    "valibot": "^1.0.0",
-    "vitest": "^3.0.0"
+    "tsdown": "^0.23.13",
+    "typescript": "^5.9.3",
+    "valibot": "^1.6.0",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "test:types": "vitest run --typecheck.enabled --typecheck.only",
     "test:bundle": "vitest run test/bundle-size.test.ts --config vitest.bundle.config.ts",
     "lint": "biome check .",
@@ -106,8 +115,10 @@
     "dev:web": "pnpm --filter website dev",
     "build:web": "pnpm --filter website build",
     "preview:web": "pnpm --filter website preview",
-    "check": "pnpm lint && pnpm test && pnpm test:types && pnpm build && pnpm test:bundle && pnpm check:exports",
-    "prepublishOnly": "pnpm lint && pnpm exec tsc --noEmit && pnpm test && pnpm test:types && pnpm build && pnpm test:bundle && pnpm check:exports"
+    "check:web": "pnpm --filter website typecheck && pnpm build:web",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:types && pnpm build && pnpm test:bundle && pnpm check:exports",
+    "check:all": "pnpm check && pnpm check:web",
+    "prepublishOnly": "pnpm lint && pnpm typecheck && pnpm test:coverage && pnpm test:types && pnpm build && pnpm test:bundle && pnpm check:exports"
   },
   "keywords": [
     "valibot",

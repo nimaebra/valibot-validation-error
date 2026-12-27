@@ -1,11 +1,12 @@
-import { serializeIssues, toArray, toFieldErrors, toFlat } from './structured.js';
+import { formatIssuesToArray } from './message-builder.js';
+import { fieldErrorsFromIssues, flatFromIssues, serializeIssues } from './structured.js';
 import type {
   FlatValidationErrors,
   MessageBuilderOptions,
   StructuredFormatOptions,
-  ValiIssueLike,
   ValidationErrorJSON,
   ValidationErrorOptions,
+  ValiIssueLike,
 } from './types.js';
 
 /**
@@ -50,16 +51,16 @@ export class ValidationError<TIssue extends ValiIssueLike = ValiIssueLike> exten
 
   /** Returns formatted per-issue strings without the top-level prefix. */
   toArray(options?: MessageBuilderOptions): string[] {
-    return toArray(this.details, options);
+    return formatIssuesToArray(this.details, options);
   }
 
   /** Returns `{ root: string[], nested: Record<string, string[]> }`. */
   toFlat(options?: StructuredFormatOptions): FlatValidationErrors {
-    return toFlat(this.details, options);
+    return flatFromIssues(this.details, options);
   }
 
   /** Returns a flat `Record<string, string[]>` map (root issues under `rootKey ?? '_root'`). */
   toFieldErrors(options?: StructuredFormatOptions): Record<string, string[]> {
-    return toFieldErrors(this.details, options);
+    return fieldErrorsFromIssues(this.details, options);
   }
 }

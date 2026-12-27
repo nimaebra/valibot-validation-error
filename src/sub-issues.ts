@@ -20,8 +20,7 @@ function isSimpleSchemaUnion(parent: ValiIssueLike): boolean {
   for (let i = 0; i < children.length; i++) {
     const child = children[i];
     if (
-      !child ||
-      child.kind !== 'schema' ||
+      child?.kind !== 'schema' ||
       (child.issues && child.issues.length > 0) ||
       (child.path?.length ?? 0) !== parentPathLen
     ) {

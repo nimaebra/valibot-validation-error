@@ -80,9 +80,14 @@ describe('bundle size & tree-shaking budgets', () => {
       import { createLocalizedMessageBuilder, de } from './dist/i18n.js';
       export { createLocalizedMessageBuilder, de };
     `);
+    const singleLocale = await bundleSize(`
+      import { createMessageBuilder } from './dist/index.js';
+      import { de } from './dist/i18n.js';
+      export { createMessageBuilder, de };
+    `);
 
     console.log(
-      `[bundle-size] minimal(fromValiError): ${minimal.gzipBytes}B | fullCore: ${fullCore.gzipBytes}B | standard-schema: ${std.gzipBytes}B | http: ${http.gzipBytes}B | cli: ${cli.gzipBytes}B | i18n(de): ${i18nDe.gzipBytes}B`,
+      `[bundle-size] minimal(fromValiError): ${minimal.gzipBytes}B | fullCore: ${fullCore.gzipBytes}B | standard-schema: ${std.gzipBytes}B | http: ${http.gzipBytes}B | cli: ${cli.gzipBytes}B | singleLocale(de): ${singleLocale.gzipBytes}B | i18n(all-16): ${i18nDe.gzipBytes}B`,
     );
 
     expect(minimal.code).not.toContain('toProblemDetails');
@@ -94,10 +99,20 @@ describe('bundle size & tree-shaking budgets', () => {
     expect(minimal.code).not.toContain('createFormatter');
     expect(minimal.code).not.toContain('toNestedErrors');
     expect(minimal.code).not.toContain('toFirstFieldError');
+    expect(minimal.code).not.toContain('unwrapResult');
+    expect(minimal.code).not.toContain('assertValid');
+    expect(minimal.code).not.toContain('mergeValidationErrors');
+    expect(minimal.code).not.toContain('getFieldError');
+    expect(minimal.code).not.toContain('createHttpFormatter');
+    expect(minimal.code).not.toContain('createCliFormatter');
     expect(minimal.code).not.toContain('\u001b[');
-    expect(i18nDe.code).not.toContain('خطای اعتبارسنجی');
-    expect(i18nDe.code).not.toContain('検証エラー');
+    expect(singleLocale.code).not.toContain('Validatiefout');
+    expect(singleLocale.code).not.toContain('Doğrulama hatası');
+    expect(singleLocale.code).not.toContain('Błąd walidacji');
+    expect(singleLocale.code).not.toContain('Errore di validazione');
+    expect(singleLocale.code).not.toContain('Erreur de validation');
+    expect(singleLocale.gzipBytes).toBeLessThanOrEqual(2900);
     expect(minimal.gzipBytes).toBeLessThanOrEqual(3250);
-    expect(fullCore.gzipBytes).toBeLessThanOrEqual(4500);
+    expect(fullCore.gzipBytes).toBeLessThanOrEqual(5200);
   });
 });

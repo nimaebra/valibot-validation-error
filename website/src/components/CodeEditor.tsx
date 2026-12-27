@@ -1,6 +1,6 @@
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { type CodeLanguage, highlightCode } from '@/lib/highlighter';
-import { cn } from 'cn';
-import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
 
 interface CodeEditorProps {
   value: string;
@@ -8,15 +8,29 @@ interface CodeEditorProps {
   language: Extract<CodeLanguage, 'typescript' | 'json'>;
   ariaLabel: string;
   className?: string;
+  onFormatShortcut?: () => void;
 }
 
 /**
- * Lightweight syntax-highlighted editor pairing a Shiki backdrop with a
- * scroll-synchronized transparent textarea for crisp native editing and selection.
+ * Lightweight syntax-highlighted editor pairing a Shiki backdrop, line-number gutter,
+ * Tab/Shift+Tab indentation, and a scroll-synchronized transparent textarea.
  */
-export function CodeEditor({ value, onChange, language, ariaLabel, className }: CodeEditorProps) {
+export function CodeEditor({
+  value,
+  onChange,
+  language,
+  ariaLabel,
+  className,
+  onFormatShortcut,
+}: CodeEditorProps) {
   const [html, setHtml] = useState<string | null>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const gutterRef = useRef<HTMLDivElement>(null);
+
+  const lineNumbers = useMemo(
+    () => Array.from({ length: Math.max(1, value.split('\n').length) }, (_, idx) => idx + 1),
+    [value],
+  );
 
   useEffect(() => {
     let active = true;
@@ -33,50 +47,123 @@ export function CodeEditor({ value, onChange, language, ariaLabel, className }: 
   }, [value, language]);
 
   const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
-    if (!backdropRef.current) return;
-    backdropRef.current.scrollTop = e.currentTarget.scrollTop;
-    backdropRef.current.scrollLeft = e.currentTarget.scrollLeft;
+    if (backdropRef.current) {
+      backdropRef.current.scrollTop = e.currentTarget.scrollTop;
+      backdropRef.current.scrollLeft = e.currentTarget.scrollLeft;
+    }
+    if (gutterRef.current) {
+      gutterRef.current.scrollTop = e.currentTarget.scrollTop;
+    }
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
+      if (onFormatShortcut) {
+        e.preventDefault();
+        onFormatShortcut();
+      }
+      return;
+    }
+
+    if (e.key !== 'Tab') return;
+    e.preventDefault();
+
+    const textarea = e.currentTarget;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+
+    if (start === end && !e.shiftKey) {
+      const next = `${value.slice(0, start)}  ${value.slice(end)}`;
+      onChange(next);
+      requestAnimationFrame(() => {
+        textarea.selectionStart = start + 2;
+        textarea.selectionEnd = start + 2;
+      });
+      return;
+    }
+
+    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    const selected = value.slice(lineStart, end);
+    const lines = selected.split('\n');
+
+    if (e.shiftKey) {
+      let removedTotal = 0;
+      let removedFirst = 0;
+      const updated = lines.map((line, idx) => {
+        const match = /^ {1,2}/.exec(line);
+        const drop = match ? match[0].length : 0;
+        if (idx === 0) removedFirst = drop;
+        removedTotal += drop;
+        return line.slice(drop);
+      });
+      const next = `${value.slice(0, lineStart)}${updated.join('\n')}${value.slice(end)}`;
+      onChange(next);
+      requestAnimationFrame(() => {
+        textarea.selectionStart = Math.max(lineStart, start - removedFirst);
+        textarea.selectionEnd = Math.max(lineStart, end - removedTotal);
+      });
+    } else {
+      const updated = lines.map((line) => `  ${line}`);
+      const next = `${value.slice(0, lineStart)}${updated.join('\n')}${value.slice(end)}`;
+      onChange(next);
+      requestAnimationFrame(() => {
+        textarea.selectionStart = start + 2;
+        textarea.selectionEnd = end + lines.length * 2;
+      });
+    }
   };
 
   return (
     <div
       className={cn(
-        'relative h-[480px] w-full overflow-hidden bg-code font-mono text-[13px] leading-[1.6]',
+        'relative flex h-[480px] w-full overflow-hidden bg-code font-mono text-[13px] leading-[1.6]',
         className,
       )}
     >
       <div
-        ref={backdropRef}
+        ref={gutterRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden p-4 whitespace-pre [&_code]:block [&_code]:whitespace-pre [&_pre]:m-0 [&_pre]:bg-transparent [&_pre]:p-0"
+        className="w-10 shrink-0 overflow-hidden border-r border-border/60 bg-muted/30 py-4 pr-2.5 text-right text-xs leading-[1.6] text-muted-foreground/70 select-none"
       >
-        {html ? (
-          <div
-            // biome-ignore lint/security/noDangerouslySetInnerHtml: Shiki escapes all source tokens safely
-            dangerouslySetInnerHTML={{ __html: html }}
-          />
-        ) : (
-          <pre className="m-0 whitespace-pre text-foreground">
-            <code>{value}</code>
-          </pre>
-        )}
-        {/* Trailing newline spacer matches textarea scroll height */}
-        {value.endsWith('\n') ? '\n ' : ''}
+        {lineNumbers.map((lineNo) => (
+          <div key={lineNo} className="leading-[1.6] text-[13px]">
+            {lineNo}
+          </div>
+        ))}
       </div>
 
-      <textarea
-        aria-label={ariaLabel}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onScroll={handleScroll}
-        spellCheck={false}
-        autoCapitalize="off"
-        autoComplete="off"
-        autoCorrect="off"
-        className={cn(
-          'relative z-10 size-full resize-none overflow-auto bg-transparent p-4 font-mono text-[13px] leading-[1.6] whitespace-pre text-transparent caret-foreground selection:bg-primary/25 focus:outline-none',
-        )}
-      />
+      <div className="relative min-w-0 flex-1 overflow-hidden">
+        <div
+          ref={backdropRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden p-4 whitespace-pre [&_code]:block [&_code]:whitespace-pre [&_pre]:m-0 [&_pre]:bg-transparent [&_pre]:p-0"
+        >
+          {html ? (
+            <div
+              // biome-ignore lint/security/noDangerouslySetInnerHtml: Shiki escapes all source tokens safely
+              dangerouslySetInnerHTML={{ __html: html }}
+            />
+          ) : (
+            <pre className="m-0 whitespace-pre text-foreground">
+              <code>{value}</code>
+            </pre>
+          )}
+          {value.endsWith('\n') ? '\n ' : ''}
+        </div>
+
+        <textarea
+          aria-label={ariaLabel}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onScroll={handleScroll}
+          onKeyDown={handleKeyDown}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          autoCorrect="off"
+          className="relative z-10 size-full resize-none overflow-auto bg-transparent p-4 font-mono text-[13px] leading-[1.6] whitespace-pre text-transparent caret-foreground selection:bg-primary/25 focus:outline-none"
+        />
+      </div>
     </div>
   );
 }

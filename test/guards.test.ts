@@ -2,11 +2,11 @@ import vm from 'node:vm';
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 import {
-  ValidationError,
   fromError,
-  isValiErrorLike,
   isValidationError,
   isValidationErrorLike,
+  isValiErrorLike,
+  ValidationError,
 } from '../src/index.js';
 
 describe('type guards & cross-realm safety', () => {

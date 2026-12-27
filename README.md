@@ -9,7 +9,7 @@
 
 Convert **Valibot v1** validation errors and issues into clean, human-readable, privacy-safe error messages — with zero runtime dependencies and opt-in subpaths for Standard Schema, RFC 9457 Problem Details, CLI output, and i18n.
 
-**[Documentation](https://nimaebra.github.io/valibot-validation-error/docs/getting-started)** · **[Interactive Playground](https://nimaebra.github.io/valibot-validation-error/playground)** · **[Examples](https://nimaebra.github.io/valibot-validation-error/examples)** · **[Changelog](./CHANGELOG.md)**
+**[Documentation](https://nimaebra.github.io/valibot-validation-error/docs/getting-started)** · **[Interactive Playground](https://nimaebra.github.io/valibot-validation-error/playground)** · **[Examples](https://nimaebra.github.io/valibot-validation-error/examples)** · **[Changelog](./CHANGELOG.md)** · **[llms.txt](https://nimaebra.github.io/valibot-validation-error/llms.txt)**
 
 ---
 
@@ -60,32 +60,34 @@ pnpm add valibot-validation-error
 # or npm install / yarn add / bun add valibot-validation-error
 ```
 
-`valibot` (`^1.0.0`) is an **optional peer dependency** (not required if you only use `valibot-validation-error/standard-schema`).
+`valibot` (`^1.0.0`) is an **optional peer dependency** (not required if you only use `valibot-validation-error/standard-schema`). Requires Node `>=20.0.0`.
 
 ---
 
 ## Bundle Sizes (Measured via esbuild + gzip)
 
-| Import | Gzipped | Notes |
-| --- | --- | --- |
-| `fromValiError` (minimal core) | **3.1 KB** | Tree-shakes `createFormatter`, `toNestedErrors`, `toFirstFieldError`, and all subpaths |
-| Full core (`.`) | **4.3 KB** | All converters, structured outputs, `createFormatter` |
-| `./standard-schema` | **3.3 KB** | Zero Valibot dependency required |
-| `./http` | **2.8 KB** | RFC 9457 Problem Details + `toProblemDetailsResponse` |
-| `./cli` | **2.8 KB** | Zero-dependency ANSI pretty-printer + `groupByPath` |
-| `./i18n` (single locale, e.g. `de`) | **2.9 KB** | Unused locales tree-shake completely |
+| Import                                                       | Gzipped    | Notes                                                                                                            |
+| ------------------------------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| `fromValiError` (minimal core)                               | **3.2 KB** | Tree-shakes `createFormatter`, `unwrapResult`, `assertValid`, `mergeValidationErrors`, lookups, and all subpaths |
+| Full core (`.`)                                              | **4.8 KB** | All converters, control-flow helpers, structured outputs, lookups, `createFormatter`                             |
+| `./standard-schema`                                          | **3.7 KB** | Privacy-safe by default; zero Valibot dependency required                                                        |
+| `./http`                                                     | **3.0 KB** | RFC 9457 Problem Details + `createHttpFormatter` + `toProblemDetailsResponse`                                    |
+| `./cli`                                                      | **3.0 KB** | Zero-dependency ANSI pretty-printer + `groupByPath` + `locale` + `createCliFormatter`                            |
+| `./i18n` (single locale, e.g. `de` + `createMessageBuilder`) | **2.5 KB** | Preset alone is **180 B** gzip; unused locales tree-shake completely                                             |
+| `./i18n` (dynamic lookup, all 16 locales)                    | **3.5 KB** | `createLocalizedMessageBuilder` with all 16 built-in locales                                                     |
 
 ---
 
-## Key Features (v1.1.0)
+## Key Features (v1.2.0)
 
-- **Configured Formatter Factory:** Configure `prefix`, locale preset, `pathFormat`, `redactPaths`, and `unionStrategy` once via `createFormatter(defaults)` and reuse across all converters and structured helpers with a cached `MessageBuilder`.
-- **Form-Ready Structured Outputs:** `toArray`, `toFlat`, `toFieldErrors`, `toFirstFieldError` (single message per field), `toNestedErrors` (schema-mirrored tree supporting simultaneous container + child errors under `_errors`), and BigInt/circular-safe `toJSON()`.
-- **Prototype-Pollution Hardened:** Structured helpers safely handle untrusted keys like `__proto__`, `constructor`, `prototype`, and `toString` via `Object.prototype.hasOwnProperty` and `Object.defineProperty`.
-- **Privacy by Default + `redactPaths`:** Raw literal inputs are stripped automatically (`includeReceived: false`). When debugging with `includeReceived: true`, `redactPaths` (`'password'`, `'auth.*'`, `'users[*].ssn'`, `'**.apiKey'`, `RegExp`, or predicate) keeps sensitive values redacted everywhere.
-- **RFC 9457 HTTP Responses (`./http`):** `toProblemDetails` (with `extensions` + reserved-key protection + `errors[]` deduplication) and `toProblemDetailsResponse` returning a Fetch API `Response` with `application/problem+json; charset=utf-8`.
-- **CLI Pretty-Printer (`./cli`):** `formatCliError` accepts `SafeParseResult` directly (returns `''` on success), respects `NO_COLOR`/`FORCE_COLOR`/`isTTY`, and supports `groupByPath` and `[kind/type]` metadata.
-- **i18n Connector Presets (`./i18n`):** Tree-shakeable presets for `en`, `de`, `es`, `fr`, `pt`, `ja`, `zh`, and `fa`.
+- **Control-Flow & Multi-Source Merging:** `unwrapResult(result)` returns typed output or throws a privacy-safe `ValidationError`, `assertValid(result)` narrows in-place, and `mergeValidationErrors({ params, query, body })` combines heterogeneous results with immutable leading path prefixes.
+- **Uniform `IssueSource` & Field Lookups:** All structured helpers (`toArray`, `toFlat`, `toFieldErrors`, `toFirstFieldError`, `toNestedErrors`) and HTTP/CLI helpers accept `ValidationError`, `ValiError`, `SafeParseResult`, or raw `issues[]`. Query single fields via `getFieldError`, `getFieldErrors`, and `hasFieldError`.
+- **Configured Formatter Factories:** Configure defaults once via `createFormatter` (core, now with `rootKey`/`errorsKey` defaults), `createHttpFormatter` (`./http`, merging `extensions` & `headers`), and `createCliFormatter` (`./cli`).
+- **Prototype-Pollution Hardened:** Structured helpers and field lookups safely handle untrusted keys like `__proto__`, `constructor`, `prototype`, and `toString` via `Object.prototype.hasOwnProperty` and `Object.defineProperty`.
+- **Privacy by Default + Cached `redactPaths`:** Raw literal inputs are stripped automatically (`includeReceived: false`) across every API **including `./standard-schema`**. Wildcard `redactPaths` (`'password'`, `'auth.*'`, `'users[*].ssn'`, `'**.apiKey'`, `RegExp`, or predicate) cache compiled regexes and match bracketed special-character keys like `meta["api-key"]`.
+- **RFC 9457 HTTP Responses (`./http`):** `toProblemDetails` (with `extensions` + reserved-key protection + `errors[]` deduplication) and `toProblemDetailsResponse` returning a Fetch API `Response` with `application/problem+json; charset=utf-8` and `HeadersInit`-compatible `headers`.
+- **CLI Pretty-Printer (`./cli`):** `formatCliError` accepts any `IssueSource` (returns `''` on success), respects `NO_COLOR`/`FORCE_COLOR`/`isTTY`, and supports `groupByPath`, `[kind/type]` metadata, and `locale` presets.
+- **16 Tree-Shakeable i18n Presets (`./i18n`):** `en`, `de`, `es`, `fr`, `pt`, `ja`, `zh`, `fa`, `ar`, `it`, `ko`, `nl`, `pl`, `ru`, `tr`, and `uk`.
 - **Cross-Realm Safe:** Duck-typed `isValiErrorLike` and `isValidationErrorLike`.
 
 ---
@@ -124,7 +126,11 @@ return toProblemDetailsResponse(result.issues, {
 
 - [`examples/basic-parse.ts`](./examples/basic-parse.ts)
 - [`examples/safe-parse.ts`](./examples/safe-parse.ts)
+- [`examples/unwrap-and-assert.ts`](./examples/unwrap-and-assert.ts)
+- [`examples/merge-errors.ts`](./examples/merge-errors.ts)
+- [`examples/field-lookups.ts`](./examples/field-lookups.ts)
 - [`examples/configured-formatter.ts`](./examples/configured-formatter.ts)
+- [`examples/subpath-formatters.ts`](./examples/subpath-formatters.ts)
 - [`examples/form-errors.ts`](./examples/form-errors.ts)
 - [`examples/nextjs-route-handler.ts`](./examples/nextjs-route-handler.ts)
 - [`examples/hono-middleware.ts`](./examples/hono-middleware.ts)

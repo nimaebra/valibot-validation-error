@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
-import { fromIssues, fromResult } from '../src/index.js';
 import type { ValiIssueLike } from '../src/index.js';
+import { fromIssues, fromResult } from '../src/index.js';
 
 describe('sub-issues (union / variant / intersect)', () => {
   it('keeps parent issue cleanly for simple primitive unions in smart mode', () => {

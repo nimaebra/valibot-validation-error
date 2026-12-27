@@ -52,6 +52,11 @@ function formatKeyValue(item: IssuePathItemLike, format: PathFormat, isFirst: bo
 /**
  * Formats a Valibot `path` array into dot, bracket, or RFC 6901 JSON Pointer notation.
  * Returns `undefined` when `path` is missing or empty.
+ *
+ * @example
+ * ```ts
+ * formatPath(issue.path, 'pointer'); // '/meta/a~1b~0c'
+ * ```
  */
 export function formatPath(
   path: readonly IssuePathItemLike[] | undefined,

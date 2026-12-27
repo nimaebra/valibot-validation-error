@@ -1,5 +1,5 @@
 import { toProblemDetails } from '../src/http.js';
-import { isValiErrorLike, isValidationErrorLike } from '../src/index.js';
+import { isValidationErrorLike, isValiErrorLike } from '../src/index.js';
 
 interface ExpressRequestLike {
   originalUrl: string;

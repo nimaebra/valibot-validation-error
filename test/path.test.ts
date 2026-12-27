@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
-import { formatPath, fromResult } from '../src/index.js';
 import type { IssuePathItemLike } from '../src/index.js';
+import { formatPath, fromResult } from '../src/index.js';
 
 describe('formatPath', () => {
   it('returns undefined for missing or empty path', () => {

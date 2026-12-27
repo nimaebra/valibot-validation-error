@@ -2,6 +2,15 @@ import { formatPath } from './path.js';
 import type { RedactPathsOption, ValiIssueLike } from './types.js';
 
 const COUNT_ACTION_RE = /^(?:min_|max_)?(?:length|size|bytes|words|graphemes)$/;
+const BRACKET_KEY_RE = /\["((?:[^"\\]|\\.)*)"\]/g;
+const WILDCARD_MAP: Record<string, string> = {
+  '**.': '(?:.*\\.)?',
+  '[*]': '\\[[^\\]]+\\]',
+  '**': '.*',
+  '*': '[^.\\[\\]]*',
+};
+const patternCache = new Map<string, RegExp>();
+
 const SAFE_RECEIVED_TOKENS = new Set([
   'Object',
   'Array',
@@ -32,7 +41,7 @@ function getSafeTypeName(input: unknown): string {
  */
 export function sanitizeIssueMessage(issue: ValiIssueLike, includeReceived: boolean): string {
   const raw = issue.message;
-  if (!raw || !raw.trim()) {
+  if (!raw?.trim()) {
     return issue.expected ? `Expected ${issue.expected}` : `Invalid ${issue.type || 'input'}`;
   }
 
@@ -67,17 +76,24 @@ export function stripTrailingPeriod(text: string): string {
   return text.endsWith('.') && !text.endsWith('..') ? text.slice(0, -1) : text;
 }
 
-function matchPathPattern(path: string, pattern: string): boolean {
-  if (pattern === path) return true;
-  if (!pattern.includes('*')) return false;
-  const rx = pattern.replace(/\*\*\.|\[\*\]|\*\*|\*|[.+?^${}()|[\]\\]/g, (tok) => {
-    if (tok === '**.') return '(?:.*\\.)?';
-    if (tok === '[*]') return '\\[[^\\]]+\\]';
-    if (tok === '**') return '.*';
-    if (tok === '*') return '[^.\\[\\]]*';
-    return `\\${tok}`;
-  });
-  return new RegExp(`^${rx}$`).test(path);
+function compilePathPattern(pattern: string): RegExp {
+  let compiled = patternCache.get(pattern);
+  if (!compiled) {
+    const rx = pattern.replace(
+      /\*\*\.|\[\*\]|\*\*|\*|[.+?^${}()|[\]\\]/g,
+      (tok) => WILDCARD_MAP[tok] ?? `\\${tok}`,
+    );
+    compiled = new RegExp(`^${rx}$`);
+    if (patternCache.size >= 256) patternCache.clear();
+    patternCache.set(pattern, compiled);
+  }
+  return compiled;
+}
+
+function matchPath(path: string, rule: string | RegExp): boolean {
+  return typeof rule === 'string'
+    ? rule === path || (rule.includes('*') && compilePathPattern(rule).test(path))
+    : rule.test(path);
 }
 
 /**
@@ -92,8 +108,14 @@ export function shouldRedactPath(
   if (!redactPaths) return false;
   if (typeof redactPaths === 'function') return redactPaths(path, issue);
   if (!path) return false;
-  return redactPaths.some((rule) =>
-    typeof rule === 'string' ? matchPathPattern(path, rule) : rule.test(path),
+  const norm = path.includes('["')
+    ? path.replace(
+        BRACKET_KEY_RE,
+        (_, k: string, i: number) => (i ? '.' : '') + k.replace(/\\(.)/g, '$1'),
+      )
+    : path;
+  return redactPaths.some(
+    (rule) => matchPath(path, rule) || (norm !== path && matchPath(norm, rule)),
   );
 }
 

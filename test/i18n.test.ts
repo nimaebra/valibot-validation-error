@@ -1,6 +1,8 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
+import type { SupportedLocale } from '../src/i18n.js';
 import {
+  ar,
   createLocalizedMessageBuilder,
   de,
   en,
@@ -8,12 +10,18 @@ import {
   fa,
   fr,
   getLocalePreset,
+  it as itLocale,
   ja,
+  ko,
   localePresets,
+  nl,
+  pl,
   pt,
+  ru,
+  tr,
+  uk,
   zh,
 } from '../src/i18n.js';
-import type { SupportedLocale } from '../src/i18n.js';
 import type { ValiIssueLike } from '../src/index.js';
 
 function makeIssue(message: string, key?: string): ValiIssueLike {
@@ -29,8 +37,25 @@ function makeIssue(message: string, key?: string): ValiIssueLike {
 }
 
 describe('i18n subpath', () => {
-  it('exports all 8 locale presets cleanly', () => {
-    const expectedLocales: SupportedLocale[] = ['en', 'de', 'es', 'fr', 'pt', 'ja', 'zh', 'fa'];
+  it('exports all 16 locale presets cleanly', () => {
+    const expectedLocales: SupportedLocale[] = [
+      'en',
+      'de',
+      'es',
+      'fr',
+      'pt',
+      'ja',
+      'zh',
+      'fa',
+      'ar',
+      'it',
+      'ko',
+      'nl',
+      'pl',
+      'ru',
+      'tr',
+      'uk',
+    ];
     expect(Object.keys(localePresets).sort()).toEqual(expectedLocales.sort());
     expect(localePresets.en).toBe(en);
     expect(localePresets.de).toBe(de);
@@ -40,6 +65,14 @@ describe('i18n subpath', () => {
     expect(localePresets.ja).toBe(ja);
     expect(localePresets.zh).toBe(zh);
     expect(localePresets.fa).toBe(fa);
+    expect(localePresets.ar).toBe(ar);
+    expect(localePresets.it).toBe(itLocale);
+    expect(localePresets.ko).toBe(ko);
+    expect(localePresets.nl).toBe(nl);
+    expect(localePresets.pl).toBe(pl);
+    expect(localePresets.ru).toBe(ru);
+    expect(localePresets.tr).toBe(tr);
+    expect(localePresets.uk).toBe(uk);
   });
 
   it('normalizes BCP-47 tags and falls back to en for unknown locales', () => {
@@ -50,6 +83,14 @@ describe('i18n subpath', () => {
     expect(getLocalePreset('pt-BR')).toBe(pt);
     expect(getLocalePreset('ja-JP')).toBe(ja);
     expect(getLocalePreset('es-MX')).toBe(es);
+    expect(getLocalePreset('ar-EG')).toBe(ar);
+    expect(getLocalePreset('it-IT')).toBe(itLocale);
+    expect(getLocalePreset('ko-KR')).toBe(ko);
+    expect(getLocalePreset('nl-NL')).toBe(nl);
+    expect(getLocalePreset('pl-PL')).toBe(pl);
+    expect(getLocalePreset('ru-RU')).toBe(ru);
+    expect(getLocalePreset('tr-TR')).toBe(tr);
+    expect(getLocalePreset('uk-UA')).toBe(uk);
     expect(getLocalePreset('xx-YY')).toBe(en);
     expect(getLocalePreset(undefined)).toBe(en);
   });
@@ -92,7 +133,7 @@ describe('i18n subpath', () => {
     expect(builder(res.issues)).toBe('Solicitud inválida: mínimo 3 caracteres en "tag"');
   });
 
-  it('provides singular and plural overflow summaries and unionSeparators for all 8 locales', () => {
+  it('provides singular and plural overflow summaries and unionSeparators for all 16 locales', () => {
     const expected: Record<SupportedLocale, { one: string; three: string; union: string }> = {
       en: { one: '...and 1 more issue', three: '...and 3 more issues', union: ' or ' },
       de: { one: '...und 1 weiterer Fehler', three: '...und 3 weitere Fehler', union: ' oder ' },
@@ -102,6 +143,14 @@ describe('i18n subpath', () => {
       ja: { one: '…他1件のエラー', three: '…他3件のエラー', union: ' または ' },
       zh: { one: '…以及另外 1 个错误', three: '…以及另外 3 个错误', union: ' 或 ' },
       fa: { one: '… و 1 مورد دیگر', three: '… و 3 مورد دیگر', union: ' یا ' },
+      ar: { one: '… و 1 خطأ آخر', three: '… و 3 أخطاء أخرى', union: ' أو ' },
+      it: { one: '...e altro 1 errore', three: '...e altri 3 errori', union: ' o ' },
+      ko: { one: '…외 1개의 오류', three: '…외 3개의 오류', union: ' 또는 ' },
+      nl: { one: '...en nog 1 fout', three: '...en nog 3 fouten', union: ' of ' },
+      pl: { one: '...i jeszcze 1 błąd', three: '...i jeszcze 3 błędów', union: ' lub ' },
+      ru: { one: '...и ещё 1', three: '...и ещё 3', union: ' или ' },
+      tr: { one: '...ve 1 hata daha', three: '...ve 3 hata daha', union: ' veya ' },
+      uk: { one: '...і ще 1', three: '...і ще 3', union: ' або ' },
     };
 
     for (const [locale, exp] of Object.entries(expected)) {

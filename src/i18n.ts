@@ -2,7 +2,23 @@ import { createMessageBuilder } from './message-builder.js';
 import type { MessageBuilder, MessageBuilderOptions } from './types.js';
 
 /** Built-in locale codes with connector and overflow presets complementing `@valibot/i18n`. */
-export type SupportedLocale = 'en' | 'de' | 'es' | 'fr' | 'pt' | 'ja' | 'zh' | 'fa';
+export type SupportedLocale =
+  | 'en'
+  | 'de'
+  | 'es'
+  | 'fr'
+  | 'pt'
+  | 'ja'
+  | 'zh'
+  | 'fa'
+  | 'ar'
+  | 'it'
+  | 'ko'
+  | 'nl'
+  | 'pl'
+  | 'ru'
+  | 'tr'
+  | 'uk';
 
 /** Subset of `MessageBuilderOptions` covering localized connectors, casing, and overflow copy. */
 export type LocalePreset = Pick<
@@ -104,6 +120,94 @@ export const fa: LocalePreset = {
   showOverflowCount: (n) => `… و ${n} مورد دیگر`,
 };
 
+/** Arabic (`ar`) connector and overflow preset. */
+export const ar: LocalePreset = {
+  prefix: 'خطأ في التحقق',
+  prefixSeparator: ': ',
+  issueSeparator: '؛ ',
+  unionSeparator: ' أو ',
+  pathSeparator: ' في ',
+  capitalize: false,
+  showOverflowCount: (n) => `… و ${n} ${n === 1 ? 'خطأ آخر' : 'أخطاء أخرى'}`,
+};
+
+/** Italian (`it`) connector and overflow preset. */
+export const it: LocalePreset = {
+  prefix: 'Errore di validazione',
+  prefixSeparator: ': ',
+  issueSeparator: '; ',
+  unionSeparator: ' o ',
+  pathSeparator: ' in ',
+  capitalize: false,
+  showOverflowCount: (n) => `...e altr${n === 1 ? 'o 1 errore' : `i ${n} errori`}`,
+};
+
+/** Korean (`ko`) connector and overflow preset. */
+export const ko: LocalePreset = {
+  prefix: '유효성 검사 오류',
+  prefixSeparator: ': ',
+  issueSeparator: '; ',
+  unionSeparator: ' 또는 ',
+  pathSeparator: ' 위치: ',
+  capitalize: false,
+  showOverflowCount: (n) => `…외 ${n}개의 오류`,
+};
+
+/** Dutch (`nl`) connector and overflow preset. */
+export const nl: LocalePreset = {
+  prefix: 'Validatiefout',
+  prefixSeparator: ': ',
+  issueSeparator: '; ',
+  unionSeparator: ' of ',
+  pathSeparator: ' bij ',
+  capitalize: false,
+  showOverflowCount: (n) => `...en nog ${n} ${n === 1 ? 'fout' : 'fouten'}`,
+};
+
+/** Polish (`pl`) connector and overflow preset. */
+export const pl: LocalePreset = {
+  prefix: 'Błąd walidacji',
+  prefixSeparator: ': ',
+  issueSeparator: '; ',
+  unionSeparator: ' lub ',
+  pathSeparator: ' w ',
+  capitalize: false,
+  showOverflowCount: (n) => `...i jeszcze ${n} ${n === 1 ? 'błąd' : 'błędów'}`,
+};
+
+/** Russian (`ru`) connector and overflow preset. */
+export const ru: LocalePreset = {
+  prefix: 'Ошибка валидации',
+  prefixSeparator: ': ',
+  issueSeparator: '; ',
+  unionSeparator: ' или ',
+  pathSeparator: ' в ',
+  capitalize: false,
+  showOverflowCount: (n) => `...и ещё ${n}`,
+};
+
+/** Turkish (`tr`) connector and overflow preset. */
+export const tr: LocalePreset = {
+  prefix: 'Doğrulama hatası',
+  prefixSeparator: ': ',
+  issueSeparator: '; ',
+  unionSeparator: ' veya ',
+  pathSeparator: ' konumunda ',
+  capitalize: false,
+  showOverflowCount: (n) => `...ve ${n} hata daha`,
+};
+
+/** Ukrainian (`uk`) connector and overflow preset. */
+export const uk: LocalePreset = {
+  prefix: 'Помилка валідації',
+  prefixSeparator: ': ',
+  issueSeparator: '; ',
+  unionSeparator: ' або ',
+  pathSeparator: ' у ',
+  capitalize: false,
+  showOverflowCount: (n) => `...і ще ${n}`,
+};
+
 /** Map of all built-in locale presets keyed by ISO 639-1 code. */
 export const localePresets: Readonly<Record<SupportedLocale, LocalePreset>> = {
   en,
@@ -114,16 +218,30 @@ export const localePresets: Readonly<Record<SupportedLocale, LocalePreset>> = {
   ja,
   zh,
   fa,
+  ar,
+  it,
+  ko,
+  nl,
+  pl,
+  ru,
+  tr,
+  uk,
 };
 
 /**
  * Resolves a BCP-47 language tag (e.g. `'de-DE'`, `'zh_CN'`, `'fa-IR'`) to its
  * matching built-in `LocalePreset`, falling back to `en` when unknown.
+ *
+ * @example
+ * ```ts
+ * import { getLocalePreset } from 'valibot-validation-error/i18n';
+ * const preset = getLocalePreset('nl-NL');
+ * ```
  */
 export function getLocalePreset(lang?: string): LocalePreset {
   if (!lang) return en;
   const base = lang.trim().toLowerCase().split(/[-_]/)[0];
-  if (base && Object.prototype.hasOwnProperty.call(localePresets, base)) {
+  if (base && Object.hasOwn(localePresets, base)) {
     return localePresets[base as SupportedLocale];
   }
   return en;
@@ -132,6 +250,12 @@ export function getLocalePreset(lang?: string): LocalePreset {
 /**
  * Creates a reusable message builder initialized with a built-in locale preset
  * (or custom `LocalePreset`) and optional overrides.
+ *
+ * @example
+ * ```ts
+ * import { createLocalizedMessageBuilder, de } from 'valibot-validation-error/i18n';
+ * const build = createLocalizedMessageBuilder(de, { maxIssuesInMessage: 5 });
+ * ```
  */
 export function createLocalizedMessageBuilder(
   lang: string | LocalePreset,

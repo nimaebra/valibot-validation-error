@@ -1,0 +1,18 @@
+# valibot-validation-error
+
+> Zero-dependency error formatting toolkit for Valibot v1 (and Standard Schema v1). Converts validation errors and issues into privacy-safe messages, form-ready maps/trees, RFC 9457 Problem Details HTTP responses, and ANSI CLI diagnostics.
+
+- Package: `valibot-validation-error` (v1.2.0, MIT, zero runtime dependencies, Node >=20)
+- Peer dependency: `valibot` (`^1.0.0`, optional when using `./standard-schema`)
+- Full AI Reference: https://nimaebra.github.io/valibot-validation-error/llms-full.txt
+- Docs: https://nimaebra.github.io/valibot-validation-error/docs/getting-started
+- Playground: https://nimaebra.github.io/valibot-validation-error/playground
+- GitHub: https://github.com/nimaebra/valibot-validation-error
+
+## Subpaths
+
+- `valibot-validation-error`: Core converters (`fromResult`, `fromValiError`, `fromValiIssue`, `fromIssues`, `fromError`, `toValidationError`, `unwrapResult`, `assertValid`, `mergeValidationErrors`), `createFormatter`, `ValidationError`, structured outputs (`toArray`, `toFlat`, `toFieldErrors`, `toFirstFieldError`, `toNestedErrors`), field lookups (`getFieldError`, `getFieldErrors`, `hasFieldError`), `formatPath`, `createMessageBuilder`, and cross-realm guards (`isValidationError`, `isValidationErrorLike`, `isValiErrorLike`).
+- `valibot-validation-error/standard-schema`: `fromStandardIssues`, `fromStandardResult` (privacy-safe by default; preserves Valibot issue metadata when present).
+- `valibot-validation-error/http`: `toProblemDetails`, `toProblemDetailsResponse`, `createHttpFormatter`, `PROBLEM_JSON_CONTENT_TYPE`.
+- `valibot-validation-error/cli`: `formatCliError`, `createCliFormatter`, `stripAnsi`.
+- `valibot-validation-error/i18n`: 16 tree-shakeable locale presets (`en`, `de`, `es`, `fr`, `pt`, `ja`, `zh`, `fa`, `ar`, `it`, `ko`, `nl`, `pl`, `ru`, `tr`, `uk`), `localePresets`, `getLocalePreset`, `createLocalizedMessageBuilder`.

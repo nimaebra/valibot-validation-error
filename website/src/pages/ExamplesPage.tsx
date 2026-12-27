@@ -1,4 +1,7 @@
+import { Play } from 'lucide-react';
+import { useState } from 'react';
 import { CodeBlock } from '@/components/CodeBlock';
+import { Link } from '@/components/Link';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -9,10 +12,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { EXAMPLES, EXAMPLE_CATEGORIES, type ExampleCategory } from '@/data/examples';
-import { navigate } from '@/lib/router';
-import { Play } from 'lucide-react';
-import { useState } from 'react';
+import { EXAMPLE_CATEGORIES, EXAMPLES, type ExampleCategory } from '@/data/examples';
 
 export function ExamplesPage() {
   const [category, setCategory] = useState<ExampleCategory>('All');
@@ -60,14 +60,16 @@ export function ExamplesPage() {
               {ex.presetId && (
                 <CardAction>
                   <Button
-                    type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => navigate('/playground', { hash: `#preset=${ex.presetId}` })}
-                  >
-                    <Play data-icon="inline-start" />
-                    <span>Open</span>
-                  </Button>
+                    nativeButton={false}
+                    render={
+                      <Link to="/playground" hash={`#preset=${ex.presetId}`}>
+                        <Play data-icon="inline-start" />
+                        <span>Open</span>
+                      </Link>
+                    }
+                  />
                 </CardAction>
               )}
             </CardHeader>

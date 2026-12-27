@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
-import { createMessageBuilder, fromIssues } from '../src/index.js';
 import type { ValiIssueLike } from '../src/index.js';
+import { createMessageBuilder, fromIssues } from '../src/index.js';
 
 function makeIssue(overrides: Partial<ValiIssueLike> = {}): ValiIssueLike {
   return {
@@ -155,7 +155,7 @@ describe('createMessageBuilder', () => {
     if (res.success) return;
 
     expect(fromIssues(res.issues).message).toMatchInlineSnapshot(
-      `"Validation error: Invalid length: Expected >=3 but received 2 at "username"; Invalid email at "email"; Invalid length: Expected >=12 but received 7 at "password"; Invalid type: Expected "application/json" but received string at "meta[\"content-type\"]""`,
+      `"Validation error: Invalid length: Expected >=3 but received 2 at "username"; Invalid email at "email"; Invalid length: Expected >=12 but received 7 at "password"; Invalid type: Expected "application/json" but received string at "meta["content-type"]""`,
     );
   });
 

@@ -1,9 +1,10 @@
+import { Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Link } from '@/components/Link';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { navigate, useRoute } from '@/lib/router';
-import { cn } from 'cn';
-import { Github, Menu, Moon, Search, Sun, X } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useRoute } from '@/lib/router';
+import { cn } from '@/lib/utils';
 import { SearchModal } from './SearchModal';
 
 interface LayoutProps {
@@ -15,6 +16,24 @@ const NAV_LINKS = [
   { label: 'Playground', path: '/playground' },
   { label: 'Examples', path: '/examples' },
 ];
+
+function GithubIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={cn('size-4', className)}
+    >
+      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+      <path d="M9 18c-4.51 2-5-2-7-2" />
+    </svg>
+  );
+}
 
 export function Layout({ children }: LayoutProps) {
   const { path } = useRoute();
@@ -73,13 +92,10 @@ export function Layout({ children }: LayoutProps) {
       >
         <div className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                navigate('/');
-              }}
-              className="flex cursor-pointer items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+            <Link
+              to="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="flex size-7 items-center justify-center rounded-md bg-primary font-mono text-xs font-semibold text-primary-foreground">
                 v!
@@ -87,19 +103,17 @@ export function Layout({ children }: LayoutProps) {
               <span className="shrink-0 whitespace-nowrap text-sm font-bold tracking-tight text-foreground sm:text-[15.5px]">
                 valibot-validation-error
               </span>
-            </button>
+            </Link>
 
             <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
               {NAV_LINKS.map((item) => (
                 <Button
                   key={item.path}
-                  type="button"
                   variant={isActive(item.path) ? 'secondary' : 'ghost'}
                   size="sm"
-                  onClick={() => navigate(item.path)}
-                >
-                  {item.label}
-                </Button>
+                  nativeButton={false}
+                  render={<Link to={item.path}>{item.label}</Link>}
+                />
               ))}
             </nav>
           </div>
@@ -142,7 +156,7 @@ export function Layout({ children }: LayoutProps) {
                   rel="noreferrer"
                   aria-label="GitHub repository"
                 >
-                  <Github />
+                  <GithubIcon />
                 </a>
               }
             />
@@ -179,16 +193,15 @@ export function Layout({ children }: LayoutProps) {
               {NAV_LINKS.map((item) => (
                 <Button
                   key={item.path}
-                  type="button"
                   variant={isActive(item.path) ? 'secondary' : 'ghost'}
                   className="justify-start"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    navigate(item.path);
-                  }}
-                >
-                  {item.label}
-                </Button>
+                  nativeButton={false}
+                  render={
+                    <Link to={item.path} onClick={() => setMobileMenuOpen(false)}>
+                      {item.label}
+                    </Link>
+                  }
+                />
               ))}
             </div>
           </nav>
@@ -206,20 +219,21 @@ export function Layout({ children }: LayoutProps) {
             <span>Zero runtime dependencies</span>
           </div>
           <div className="flex items-center gap-5">
-            <button
-              type="button"
-              onClick={() => navigate('/docs/getting-started')}
-              className="cursor-pointer transition-colors hover:text-foreground"
-            >
+            <Link to="/docs/getting-started" className="transition-colors hover:text-foreground">
               Docs
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/playground')}
-              className="cursor-pointer transition-colors hover:text-foreground"
-            >
+            </Link>
+            <Link to="/playground" className="transition-colors hover:text-foreground">
               Playground
-            </button>
+            </Link>
+            <Link to="/docs/changelog" className="transition-colors hover:text-foreground">
+              Changelog
+            </Link>
+            <a
+              href={`${import.meta.env.BASE_URL}llms.txt`}
+              className="transition-colors hover:text-foreground"
+            >
+              llms.txt
+            </a>
             <a
               href="https://www.npmjs.com/package/valibot-validation-error"
               target="_blank"

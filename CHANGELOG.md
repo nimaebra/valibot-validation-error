@@ -2,6 +2,55 @@
 
 All notable changes to `valibot-validation-error` are documented in this file.
 
+## 1.3.0
+
+Fixes wrong paths and two privacy leaks, adds nested lookups and `parseStandard`, and redesigns the website. Every import, option and default from 1.2.0 still works, Node `>=20` and Valibot `^1.0.0` are still supported, and there are still no runtime dependencies.
+
+### Output changes from bug fixes
+
+Check these if your code or tests compare exact messages or field names.
+
+- **Unions inside objects and arrays keep their full path.**
+  - `{ x: union }` reported some errors under `_root`. They are now under `x`.
+  - A union of objects inside an array could report `a`. It is now `items[0].a`.
+  - A nested union of objects could give one vague message, such as `Expected Object but received Object`. It now names the fields inside.
+  - Unions at the top of a schema keep their field paths. Only `mergeValidationErrors` output changes for them, because the merged key is now included.
+- **A field with the same name as `rootKey`** no longer replaces the root errors. Both are listed, root errors first.
+- **Terminal output** escapes control characters that come from input keys and received values. Messages you write and paths from your own `formatPath` are unchanged.
+
+### Security and privacy
+
+- `redactPaths` now hides values inside nested unions. Before, a path such as `auth.password` did not match there, so the value was printed when `includeReceived` was on.
+- `redactPaths` with a `/g` or `/y` regular expression no longer skips every second match.
+- Terminal escape codes in user-controlled keys or values can no longer reach your terminal through `./cli`.
+- Documented what redaction does not cover: custom messages, translated messages, field names and `error.details`.
+
+### Features
+
+- `includeNested` option for `getFieldError`, `getFieldErrors` and `hasFieldError`, also on `createFormatter`. With it, `address` also matches `address.zip` and `address[0]`.
+- `parseStandard(schema, input, options?)` in `./standard-schema`. It validates with any Standard Schema library, sync or async, and returns typed output or throws a `ValidationError`.
+- New exported types: `FieldLookupOptions`, `StandardSchemaLike` and `InferStandardOutput`.
+
+### Fixes
+
+- Passing `messageBuilder: undefined` uses the default instead of throwing.
+- Valibot results are accepted in projects that turn on `exactOptionalPropertyTypes`.
+
+### Website
+
+- New design for every page, with light and dark themes and self-hosted fonts.
+- Every page is a real HTML file that answers with status 200, with its own title, description and preview image. Before, all pages except the home page answered 404.
+- The playground works on phones, has resizable panels on desktop, and includes an example with a nested union.
+- Fixed copying a playground link, which could hang in current versions of Chrome.
+- Search ranks its results and no longer stops at 14.
+- Docs, sizes, the changelog page and `llms.txt` are generated from one source.
+
+### Tooling
+
+- Upgraded to TypeScript 7, pnpm 12 and current GitHub Actions, and added Node 26 to CI.
+- CI now also checks the packed package with Valibot 1.0.0 and TypeScript 5.4, audits dependencies, and tests the website in a browser, including accessibility.
+- Added golden output, property-based and regression tests.
+
 ## 1.2.0
 
 Additive feature, privacy, security, DX, website, and documentation release. Bumps minimum runtime engine to **Node `>=20.0.0`** (Node 18 is EOL) while keeping `valibot` `^1.0.0` as an optional peer dependency and zero runtime dependencies.

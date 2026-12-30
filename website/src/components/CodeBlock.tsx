@@ -1,110 +1,56 @@
-import { Check, Copy } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { highlightCode, normalizeLanguage } from '@/lib/highlighter';
+import { useEffect, useState } from 'react';
+import { CopyButton } from '@/components/CopyButton';
+import { resolveLanguage } from '@/lib/language';
 import { cn } from '@/lib/utils';
 
 interface CodeBlockProps {
   code: string;
-  title?: string;
+  title: string;
   language?: string;
+  /** Markup highlighted at build time. Without it, code is highlighted in the browser. */
+  html?: string;
   className?: string;
-  compact?: boolean;
 }
 
-const LANG_LABELS: Record<string, string> = {
-  typescript: 'ts',
-  json: 'json',
-  bash: 'sh',
-  text: 'text',
-};
-
-export function CodeBlock({
-  code,
-  title,
-  language,
-  className = '',
-  compact = false,
-}: CodeBlockProps) {
-  const [copied, setCopied] = useState(false);
-  const [html, setHtml] = useState<string | null>(null);
-  const resolvedLang = useMemo(
-    () => normalizeLanguage(code, language, title),
-    [code, language, title],
-  );
+export function CodeBlock({ code, title, language, html, className }: CodeBlockProps) {
+  const lang = resolveLanguage(language, title);
+  const [live, setLive] = useState<{ code: string; html: string | null }>();
 
   useEffect(() => {
+    if (html || lang === 'text') return;
     let active = true;
-    if (resolvedLang === 'text') {
-      setHtml(null);
-      return;
-    }
-    highlightCode(code, resolvedLang)
-      .then((out) => {
-        if (active) setHtml(out);
-      })
+    import('@/lib/highlighter')
+      .then((m) => m.highlightCode(code, lang))
+      .then((out) => active && setLive({ code, html: out }))
       .catch(() => {
-        if (active) setHtml(null);
+        // Plain text stays readable without colours.
       });
     return () => {
       active = false;
     };
-  }, [code, resolvedLang]);
+  }, [code, html, lang]);
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      // Clipboard unavailable in restricted context
-    }
-  };
+  const markup = html ?? (live?.code === code ? live.html : null);
 
   return (
-    <div
-      className={cn(
-        'min-w-0 max-w-full overflow-hidden rounded-lg border border-border bg-code text-foreground',
-        className,
-      )}
+    <figure
+      className={cn('min-w-0 overflow-hidden rounded-lg border border-border bg-card', className)}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/60 px-3 py-1.5">
-        <span className="truncate font-mono text-xs text-muted-foreground">
-          {title || LANG_LABELS[resolvedLang] || 'code'}
-        </span>
-        <Button type="button" variant="ghost" size="xs" onClick={handleCopy} aria-label="Copy code">
-          {copied ? (
-            <>
-              <Check data-icon="inline-start" className="text-success" />
-              <span>Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy data-icon="inline-start" />
-              <span>Copy</span>
-            </>
-          )}
-        </Button>
-      </div>
-
-      <div
-        className={cn(
-          'overflow-x-auto font-mono leading-relaxed',
-          compact ? 'p-3 text-[13px]' : 'p-4 text-[13px]',
-        )}
-      >
-        {html ? (
-          <div
-            className="[&_code]:block [&_code]:whitespace-pre [&_pre]:m-0 [&_pre]:bg-transparent [&_pre]:p-0"
-            // biome-ignore lint/security/noDangerouslySetInnerHtml: Shiki escapes all source tokens safely
-            dangerouslySetInnerHTML={{ __html: html }}
-          />
+      <figcaption className="flex items-center justify-between gap-2 border-b border-border py-1 pr-1 pl-4 text-sm text-muted-foreground">
+        <span className="min-w-0 truncate">{title}</span>
+        <CopyButton text={code} label={`Copy ${title}`} />
+      </figcaption>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: lets keyboard users scroll long lines */}
+      <div className="overflow-x-auto p-4 text-xs leading-relaxed" tabIndex={0}>
+        {markup ? (
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: Shiki escapes the source
+          <div dangerouslySetInnerHTML={{ __html: markup }} />
         ) : (
-          <pre className="m-0 whitespace-pre-wrap break-words text-foreground">
+          <pre className={lang === 'text' ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : ''}>
             <code>{code}</code>
           </pre>
         )}
       </div>
-    </div>
+    </figure>
   );
 }

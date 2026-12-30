@@ -5,20 +5,25 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [22, 24]
+        node-version: [22, 24, 26]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm audit
+        if: matrix.node-version == 26
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:coverage
@@ -26,90 +31,65 @@ jobs:
       - run: pnpm build
       - run: pnpm test:bundle
       - run: pnpm check:exports
-      - if: matrix.node-version == 22
-        uses: actions/upload-artifact@v4
+      - if: matrix.node-version == 26
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist
 
   website:
     runs-on: ubuntu-latest
+    env:
+      VITE_BASE: /valibot-validation-error/
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm --filter website typecheck
-      - run: VITE_BASE=/valibot-validation-error/ pnpm build:web
+      - run: pnpm --filter website test
+      - run: pnpm build:web
+      - run: pnpm --filter website exec playwright install --with-deps chromium
+      - run: pnpm test:web
 
   runtime-compat:
     needs: check
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [20, 22, 24]
+        node-version: [20, 22, 24, 26]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
-      - name: ESM smoke test (all entry points)
-        run: >
-          node --input-type=module -e "
-          import { fromIssues, createFormatter, unwrapResult, assertValid, mergeValidationErrors, getFieldError, toFirstFieldError, toNestedErrors } from './dist/index.js';
-          import { fromStandardIssues } from './dist/standard-schema.js';
-          import { toProblemDetails, toProblemDetailsResponse, createHttpFormatter } from './dist/http.js';
-          import { formatCliError, createCliFormatter } from './dist/cli.js';
-          import { createLocalizedMessageBuilder } from './dist/i18n.js';
-          const err = fromIssues([]);
-          if (err.name !== 'ValibotValidationError') throw new Error('Unexpected name');
-          if (typeof createFormatter !== 'function') throw new Error('createFormatter broken');
-          if (typeof unwrapResult !== 'function') throw new Error('unwrapResult broken');
-          if (typeof assertValid !== 'function') throw new Error('assertValid broken');
-          if (typeof mergeValidationErrors !== 'function') throw new Error('mergeValidationErrors broken');
-          if (typeof getFieldError !== 'function') throw new Error('getFieldError broken');
-          if (typeof toFirstFieldError !== 'function') throw new Error('toFirstFieldError broken');
-          if (typeof toNestedErrors !== 'function') throw new Error('toNestedErrors broken');
-          if (typeof fromStandardIssues !== 'function') throw new Error('standard-schema broken');
-          if (typeof toProblemDetails !== 'function') throw new Error('http broken');
-          if (typeof toProblemDetailsResponse !== 'function') throw new Error('http response broken');
-          if (typeof createHttpFormatter !== 'function') throw new Error('createHttpFormatter broken');
-          if (typeof formatCliError !== 'function') throw new Error('cli broken');
-          if (typeof createCliFormatter !== 'function') throw new Error('createCliFormatter broken');
-          if (typeof createLocalizedMessageBuilder !== 'function') throw new Error('i18n broken');
-          console.log('ESM OK on Node', process.version);
-          "
-      - name: CJS smoke test (all entry points)
-        run: >
-          node -e "
-          const { fromIssues, createFormatter, unwrapResult, assertValid, mergeValidationErrors, getFieldError, toFirstFieldError, toNestedErrors } = require('./dist/index.cjs');
-          const { fromStandardIssues } = require('./dist/standard-schema.cjs');
-          const { toProblemDetails, toProblemDetailsResponse, createHttpFormatter } = require('./dist/http.cjs');
-          const { formatCliError, createCliFormatter } = require('./dist/cli.cjs');
-          const { createLocalizedMessageBuilder } = require('./dist/i18n.cjs');
-          const err = fromIssues([]);
-          if (err.name !== 'ValibotValidationError') throw new Error('Unexpected name');
-          if (typeof createFormatter !== 'function') throw new Error('createFormatter broken');
-          if (typeof unwrapResult !== 'function') throw new Error('unwrapResult broken');
-          if (typeof assertValid !== 'function') throw new Error('assertValid broken');
-          if (typeof mergeValidationErrors !== 'function') throw new Error('mergeValidationErrors broken');
-          if (typeof getFieldError !== 'function') throw new Error('getFieldError broken');
-          if (typeof toFirstFieldError !== 'function') throw new Error('toFirstFieldError broken');
-          if (typeof toNestedErrors !== 'function') throw new Error('toNestedErrors broken');
-          if (typeof fromStandardIssues !== 'function') throw new Error('standard-schema broken');
-          if (typeof toProblemDetails !== 'function') throw new Error('http broken');
-          if (typeof toProblemDetailsResponse !== 'function') throw new Error('http response broken');
-          if (typeof createHttpFormatter !== 'function') throw new Error('createHttpFormatter broken');
-          if (typeof formatCliError !== 'function') throw new Error('cli broken');
-          if (typeof createCliFormatter !== 'function') throw new Error('createCliFormatter broken');
-          if (typeof createLocalizedMessageBuilder !== 'function') throw new Error('i18n broken');
-          console.log('CJS OK on Node', process.version);
-          "
+      - run: node scripts/smoke.mjs
+
+  consumer:
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { node-version: 20, typescript: "5.4", valibot: "1.0.0" }
+          - { node-version: 24, typescript: "5.9", valibot: latest }
+          - { node-version: 26, typescript: latest, valibot: latest }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: node scripts/check-consumer.mjs ${{ matrix.typescript }} ${{ matrix.valibot }}

@@ -1,43 +1,30 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { content } from './build/content.ts';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   base: process.env.VITE_BASE || '/',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), content()],
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
+    alias: { '@': path.resolve(import.meta.dirname, 'src') },
   },
-  worker: {
-    format: 'es',
-  },
+  worker: { format: 'es', plugins: () => [] },
   build: {
     target: 'es2022',
-    outDir: 'dist',
     emptyOutDir: true,
-    rolldownOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/shiki') || id.includes('node_modules/@shikijs')) {
-            return 'shiki';
-          }
-          if (id.includes('node_modules/valibot')) {
-            return 'valibot';
-          }
-          if (id.includes('node_modules/@base-ui')) {
-            return 'ui';
-          }
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
-            return 'react';
-          }
+    rolldownOptions: isSsrBuild
+      ? {}
+      : {
+          output: {
+            manualChunks(id) {
+              if (/node_modules\/(shiki|@shikijs)/.test(id)) return 'shiki';
+              if (id.includes('node_modules/valibot')) return 'valibot';
+              if (id.includes('node_modules/@base-ui')) return 'ui';
+              if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+            },
+          },
         },
-      },
-    },
   },
-});
+}));

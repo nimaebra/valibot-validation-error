@@ -1,54 +1,56 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
 const RAW_BASE = import.meta.env.BASE_URL || '/';
 export const BASE_PATH = RAW_BASE.endsWith('/') ? RAW_BASE.slice(0, -1) : RAW_BASE;
 
 export function withBase(path: string): string {
   const normalized = path.startsWith('/') ? path : `/${path}`;
-  return `${BASE_PATH}${normalized}` || '/';
+  return `${BASE_PATH}${normalized}`;
 }
 
-export function stripBase(pathname: string): string {
-  if (BASE_PATH && pathname.startsWith(BASE_PATH)) {
-    const rest = pathname.slice(BASE_PATH.length);
-    return rest.startsWith('/') ? rest : `/${rest}`;
-  }
-  return pathname || '/';
+/** Removes the deploy base and any trailing slash. */
+export function stripBase(pathname: string, base = BASE_PATH): string {
+  const inBase = base !== '' && (pathname === base || pathname.startsWith(`${base}/`));
+  const rest = inBase ? pathname.slice(base.length) : pathname;
+  return rest.replace(/\/+$/, '') || '/';
+}
+
+let serverPath = '/';
+/** Sets the route used while prerendering, where there is no `window`. */
+export function setServerPath(path: string): void {
+  serverPath = path;
+}
+
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener('popstate', onChange);
+  window.addEventListener('hashchange', onChange);
+  return () => {
+    window.removeEventListener('popstate', onChange);
+    window.removeEventListener('hashchange', onChange);
+  };
+}
+
+const currentPath = () => stripBase(window.location.pathname);
+
+export function useRoute(): { path: string; hash: string } {
+  const path = useSyncExternalStore(subscribe, currentPath, () =>
+    typeof window === 'undefined' ? serverPath : currentPath(),
+  );
+  // Prerendered HTML never sees the hash, so hydration starts without one.
+  const hash = useSyncExternalStore(
+    subscribe,
+    () => window.location.hash,
+    () => '',
+  );
+  return useMemo(() => ({ path, hash }), [path, hash]);
 }
 
 export function navigate(path: string, options?: { replace?: boolean; hash?: string }): void {
   const url = `${withBase(path)}${options?.hash ?? ''}`;
-  if (options?.replace) {
-    window.history.replaceState({}, '', url);
-  } else {
-    window.history.pushState({}, '', url);
-  }
+  window.history[options?.replace ? 'replaceState' : 'pushState']({}, '', url);
   window.dispatchEvent(new PopStateEvent('popstate'));
   if (!options?.hash) {
     window.scrollTo({ top: 0, behavior: 'auto' });
+    document.getElementById('main')?.focus({ preventScroll: true });
   }
-}
-
-export function useRoute(): { path: string; hash: string } {
-  const [route, setRoute] = useState(() => ({
-    path: stripBase(window.location.pathname),
-    hash: window.location.hash,
-  }));
-
-  useEffect(() => {
-    const handle = () => {
-      setRoute({
-        path: stripBase(window.location.pathname),
-        hash: window.location.hash,
-      });
-    };
-    window.addEventListener('popstate', handle);
-    window.addEventListener('hashchange', handle);
-    return () => {
-      window.removeEventListener('popstate', handle);
-      window.removeEventListener('hashchange', handle);
-    };
-  }, []);
-
-  return route;
 }

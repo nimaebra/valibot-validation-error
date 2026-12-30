@@ -7,7 +7,7 @@ Thank you for contributing! This repository is a pnpm workspace containing:
 
 ## Prerequisites
 
-- Node.js `>= 18` (Node 22+ recommended for development)
+- Node.js 22.18 or later for development (the published package supports Node 20 and later)
 - `pnpm` matching `packageManager` in `package.json`
 
 ## Setup
@@ -39,13 +39,17 @@ pnpm install
 | `pnpm --filter website typecheck` | Type-check the website                          |
 | `pnpm build:web`                  | Build the static website into `website/dist`    |
 | `pnpm preview:web`                | Preview the built website locally               |
+| `pnpm --filter website test`      | Run the website unit tests                      |
+| `pnpm test:web`                   | Test the built website in a browser             |
+
+The changelog page, bundle sizes, `sitemap.xml` and `llms.txt` are generated when the website is built, so run `pnpm build` first and edit `CHANGELOG.md` or `website/src/data/docs.ts` instead of the output.
 
 ## Code Guidelines
 
 - Keep runtime dependencies at **zero** for the published library.
 - Keep `minimal(fromValiError)` tree-shakeable and within the gzipped budget in `test/bundle-size.test.ts`.
 - Never leak raw user input values when `includeReceived` is `false` or when a path matches `redactPaths`.
-- Run `pnpm check` and `pnpm --filter website typecheck && pnpm build:web` before opening a PR.
+- Run `pnpm check:all` and `pnpm test:web` before opening a PR.
 
 ## Release Process
 

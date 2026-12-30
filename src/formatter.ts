@@ -21,6 +21,7 @@ import {
   toNestedErrors,
 } from './structured.js';
 import type {
+  FieldLookupOptions,
   FlatValidationErrors,
   FormattingOptions,
   FromErrorOptions,
@@ -106,15 +107,15 @@ export interface ValidationErrorFormatter {
     overrides?: StructuredFormatOptions,
   ): Record<string, string>;
   /** Returns all formatted error messages for a single field path. */
-  getFieldErrors(input: IssueSource, path: string, overrides?: StructuredFormatOptions): string[];
+  getFieldErrors(input: IssueSource, path: string, overrides?: FieldLookupOptions): string[];
   /** Returns the first formatted error message for a single field path, or `undefined`. */
   getFieldError(
     input: IssueSource,
     path: string,
-    overrides?: StructuredFormatOptions,
+    overrides?: FieldLookupOptions,
   ): string | undefined;
   /** Returns `true` if a field path has at least one validation error. */
-  hasFieldError(input: IssueSource, path: string, overrides?: StructuredFormatOptions): boolean;
+  hasFieldError(input: IssueSource, path: string, overrides?: FieldLookupOptions): boolean;
   /** Returns a nested error tree matching the schema structure. */
   toNestedErrors(input: IssueSource, overrides?: NestedFormatOptions): NestedValidationErrors;
 }
@@ -126,7 +127,7 @@ function mergeFormatting(
   if (!overrides) {
     return defaults.messageBuilder ? { messageBuilder: defaults.messageBuilder } : defaults;
   }
-  if ('messageBuilder' in overrides) {
+  if ('messageBuilder' in overrides && overrides.messageBuilder !== undefined) {
     return overrides;
   }
   const { messageBuilder: _ignored, ...restDefaults } = defaults;

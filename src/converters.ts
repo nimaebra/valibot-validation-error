@@ -9,16 +9,17 @@ import type {
   IssueSource,
   MergeErrorSources,
   MessageBuilder,
+  MessageBuilderOptions,
   SafeParseResultLike,
   ValiErrorLike,
   ValiIssueLike,
 } from './types.js';
 
 function resolveMessageBuilder(options?: FormattingOptions): MessageBuilder {
-  if (options && 'messageBuilder' in options) {
+  if (options && 'messageBuilder' in options && options.messageBuilder) {
     return options.messageBuilder;
   }
-  return createMessageBuilder(options);
+  return createMessageBuilder(options as MessageBuilderOptions);
 }
 
 /**

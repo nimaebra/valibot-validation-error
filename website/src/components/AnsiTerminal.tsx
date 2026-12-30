@@ -11,7 +11,7 @@ interface StyleState {
 }
 
 const ANSI_COLORS: Record<number, string> = {
-  31: '#f87171',
+  31: '#ff9bb0',
   32: '#34d399',
   33: '#fbbf24',
   34: '#60a5fa',
@@ -31,7 +31,7 @@ function renderAnsi(text: string): ReactNode[] {
     if (!chunk) return;
     const style: CSSProperties = {};
     if (state.bold) style.fontWeight = 600;
-    if (state.dim) style.opacity = 0.62;
+    if (state.dim) style.opacity = 0.75;
     if (state.color) style.color = state.color;
     if (Object.keys(style).length === 0) {
       nodes.push(chunk);
@@ -76,32 +76,16 @@ function renderAnsi(text: string): ReactNode[] {
   return nodes;
 }
 
-interface AnsiTerminalProps {
-  output: string;
-  className?: string;
-  title?: string;
-}
-
-export function AnsiTerminal({ output, className = '', title = 'stderr' }: AnsiTerminalProps) {
+/** Terminal output, always on a dark surface so the ANSI colours keep their contrast. */
+export function AnsiTerminal({ output, className }: { output: string; className?: string }) {
   return (
-    <div
+    <pre
       className={cn(
-        'min-w-0 max-w-full overflow-hidden rounded-lg border border-border bg-[#0b1016] text-slate-100',
+        'min-w-0 rounded-lg bg-[#111a30] p-4 text-xs leading-relaxed whitespace-pre-wrap text-[#eef2fb] [overflow-wrap:anywhere] dark:bg-[#0b1224]',
         className,
       )}
     >
-      <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-2 text-xs text-slate-400">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="size-2.5 shrink-0 rounded-full bg-rose-500/80" />
-          <span className="size-2.5 shrink-0 rounded-full bg-amber-400/80" />
-          <span className="size-2.5 shrink-0 rounded-full bg-emerald-400/80" />
-          <span className="ml-1.5 truncate font-mono text-xs">{title}</span>
-        </div>
-        <span className="shrink-0 font-mono text-xs text-slate-500">ANSI</span>
-      </div>
-      <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed">
-        {output ? renderAnsi(output) : <span className="text-emerald-400">Validation passed</span>}
-      </pre>
-    </div>
+      {renderAnsi(output)}
+    </pre>
   );
 }

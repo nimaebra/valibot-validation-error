@@ -90,6 +90,17 @@ export function stripAnsi(text: string): string {
   return text.replace(ANSI_SGR_RE, '');
 }
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: matches control characters on purpose
+const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/g;
+
+/** Makes control characters from user input visible so they cannot drive the terminal. */
+function escapeControl(text: string): string {
+  return text.replace(
+    CONTROL_RE,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
+}
+
 function shouldUseColors(explicit?: boolean): boolean {
   if (explicit !== undefined) return explicit;
   const proc = (
@@ -136,13 +147,16 @@ function formatLeafLine(
 ): CliLine {
   const dotPath = opts.redactPaths ? defaultFormatPath(issue.path, 'dot') : undefined;
   const allowReceived = opts.includeReceived && !shouldRedactPath(dotPath, issue, opts.redactPaths);
-  const raw = sanitizeIssueMessage(issue, allowReceived);
+  let raw = sanitizeIssueMessage(issue, allowReceived);
+  const received = issue.received ?? '';
+  const safeReceived = escapeControl(received);
+  if (safeReceived !== received) raw = raw.replaceAll(received, () => safeReceived);
   const message = opts.capitalize ? capitalizeFirst(raw) : raw;
   const path =
     issue.path && issue.path.length > 0
       ? opts.formatPath
         ? opts.formatPath(issue.path, issue)
-        : defaultFormatPath(issue.path, opts.pathFormat)
+        : escapeControl(defaultFormatPath(issue.path, opts.pathFormat) ?? '')
       : undefined;
 
   const meta = opts.showMetadata ? ` [${issue.kind}/${issue.type}]` : '';

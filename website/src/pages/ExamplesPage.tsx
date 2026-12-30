@@ -1,84 +1,68 @@
-import { Play } from 'lucide-react';
+import { EXAMPLES } from 'virtual:examples';
 import { useState } from 'react';
 import { CodeBlock } from '@/components/CodeBlock';
 import { Link } from '@/components/Link';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { EXAMPLE_CATEGORIES, EXAMPLES, type ExampleCategory } from '@/data/examples';
+import { EXAMPLE_CATEGORIES, type ExampleCategory } from '@/data/examples';
+import { useHashScroll } from '@/lib/useHashScroll';
 
 export function ExamplesPage() {
   const [category, setCategory] = useState<ExampleCategory>('All');
-
-  const visible = category === 'All' ? EXAMPLES : EXAMPLES.filter((ex) => ex.category === category);
+  useHashScroll();
+  const visible = EXAMPLES.filter((item) => category === 'All' || item.category === category);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-      <div className="max-w-2xl">
-        <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-          Examples
-        </h1>
-        <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          Practical recipes for privacy redaction, form validation, RFC 9457 APIs, CLI diagnostics,
-          i18n presets, and Standard Schema v1. Open any supported example straight in the live
-          playground.
-        </p>
-      </div>
+    <div className="wrap py-12">
+      <h1 className="text-4xl sm:text-5xl">Examples</h1>
+      <p className="mt-4 max-w-[58ch] text-lg text-muted-foreground">
+        Short recipes to copy into your project. Most open in the playground, where you can change
+        the schema and input.
+      </p>
 
-      <div className="mt-8 overflow-x-auto pb-1">
-        <ToggleGroup
-          value={[category]}
-          onValueChange={(values) => {
-            const next = values[0] as ExampleCategory | undefined;
-            if (next) setCategory(next);
-          }}
-          spacing={1}
-          variant="outline"
-          aria-label="Filter examples by category"
-        >
-          {EXAMPLE_CATEGORIES.map((cat) => (
-            <ToggleGroupItem key={cat} value={cat} className="px-3">
-              {cat}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
+      <fieldset className="mt-8 flex flex-wrap gap-2">
+        <legend className="sr-only">Show examples about</legend>
+        {EXAMPLE_CATEGORIES.map((name) => (
+          <Button
+            key={name}
+            type="button"
+            variant={name === category ? 'default' : 'outline'}
+            aria-pressed={name === category}
+            onClick={() => setCategory(name)}
+          >
+            {name}
+          </Button>
+        ))}
+      </fieldset>
 
-      <div key={category} className="vve-panel-in mt-8 grid gap-6 lg:grid-cols-2">
-        {visible.map((ex) => (
-          <Card key={ex.id} className="vve-card-hover min-w-0">
-            <CardHeader>
-              <CardTitle>{ex.title}</CardTitle>
-              <CardDescription>{ex.description}</CardDescription>
-              {ex.presetId && (
-                <CardAction>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    nativeButton={false}
-                    render={
-                      <Link to="/playground" hash={`#preset=${ex.presetId}`}>
-                        <Play data-icon="inline-start" />
-                        <span>Open</span>
-                      </Link>
-                    }
-                  />
-                </CardAction>
+      <div className="mt-10">
+        {visible.map((item) => (
+          <article
+            key={item.id}
+            id={item.id}
+            className="grid gap-x-12 gap-y-5 border-t border-border py-9 lg:grid-cols-[2fr_3fr]"
+          >
+            <div>
+              <h2 className="text-2xl">{item.title}</h2>
+              <p className="mt-2 max-w-[48ch] text-muted-foreground">{item.description}</p>
+              {item.presetId && (
+                <Link
+                  to="/playground"
+                  hash={`#preset=${item.presetId}`}
+                  className="text-link mt-2 inline-flex min-h-11 items-center"
+                >
+                  Open in the playground
+                </Link>
               )}
-            </CardHeader>
-
-            <CardContent className="flex flex-1 flex-col gap-3">
-              <CodeBlock compact title="usage.ts" language="ts" code={ex.code} />
-              <CodeBlock compact title="output" code={ex.preview} />
-            </CardContent>
-          </Card>
+            </div>
+            <div className="grid min-w-0 gap-3">
+              <CodeBlock title={item.code.title} code={item.code.content} html={item.code.html} />
+              <CodeBlock
+                title={item.preview.title}
+                code={item.preview.content}
+                html={item.preview.html}
+              />
+            </div>
+          </article>
         ))}
       </div>
     </div>

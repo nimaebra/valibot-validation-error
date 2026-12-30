@@ -3,7 +3,7 @@ import type { PlaygroundPreset } from './types';
 export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
   {
     id: 'signup-privacy',
-    name: 'User Signup & Privacy',
+    name: 'Sign-up form',
     description: 'Redact sensitive inputs by default while preserving helpful length counts.',
     defaultTab: 'string',
     options: {
@@ -38,7 +38,7 @@ export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
   },
   {
     id: 'nested-order',
-    name: 'Nested E-Commerce Order',
+    name: 'Nested order',
     description:
       'Compare flat field maps vs. schema-mirrored nested error trees with container errors.',
     defaultTab: 'nested',
@@ -81,7 +81,7 @@ export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
   },
   {
     id: 'discriminated-union',
-    name: 'Union / Variant Expansion',
+    name: 'Union at the root',
     description: 'Compare smart, parent, and flatten strategies on union branches.',
     defaultTab: 'string',
     options: {
@@ -110,8 +110,33 @@ export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
     ),
   },
   {
+    id: 'nested-union',
+    name: 'Union inside an object',
+    description: 'Errors inside a nested union keep their full path, such as contact.address.',
+    defaultTab: 'fields',
+    options: {},
+    schema: `v.object({
+  name: v.pipe(v.string(), v.nonEmpty()),
+  contact: v.union([
+    v.object({
+      type: v.literal('email'),
+      address: v.pipe(v.string(), v.email()),
+    }),
+    v.object({
+      type: v.literal('phone'),
+      number: v.pipe(v.string(), v.minLength(7)),
+    }),
+  ]),
+})`,
+    input: JSON.stringify(
+      { name: 'Ada', contact: { type: 'email', address: 'ada@example' } },
+      null,
+      2,
+    ),
+  },
+  {
     id: 'http-rfc9457',
-    name: 'RFC 9457 HTTP Problem Details',
+    name: 'API response',
     description: 'Produce standard application/problem+json payloads with RFC 6901 JSON Pointers.',
     defaultTab: 'http',
     options: {
@@ -139,7 +164,7 @@ export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
   },
   {
     id: 'cli-diagnostics',
-    name: 'CLI Terminal Diagnostics',
+    name: 'Terminal output',
     description: 'Group multiple issues per field with dimmed [kind/type] metadata and ANSI color.',
     defaultTab: 'cli',
     options: {
@@ -170,7 +195,7 @@ export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
   },
   {
     id: 'i18n-multilingual',
-    name: 'Multilingual i18n Presets',
+    name: 'Other languages',
     description: 'Switch between en, de, es, fr, pt, ja, zh, and fa connector & overflow presets.',
     defaultTab: 'string',
     options: {
@@ -196,7 +221,7 @@ export const PLAYGROUND_PRESETS: PlaygroundPreset[] = [
   },
   {
     id: 'selective-redaction',
-    name: 'Selective redactPaths',
+    name: 'Hide chosen fields',
     description:
       'Enable includeReceived: true for debugging while still redacting secrets with wildcards.',
     defaultTab: 'fields',

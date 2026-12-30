@@ -10,13 +10,26 @@ export interface StandardSchemaPathSegment {
 /** Structural representation of a Standard Schema v1 issue. */
 export interface StandardSchemaIssueLike {
   readonly message: string;
-  readonly path?: ReadonlyArray<PropertyKey | StandardSchemaPathSegment>;
+  readonly path?: ReadonlyArray<PropertyKey | StandardSchemaPathSegment> | undefined;
 }
 
 /** Structural representation of a Standard Schema v1 validation result. */
 export type StandardSchemaResultLike =
   | { readonly value: unknown; readonly issues?: undefined }
   | { readonly issues: ReadonlyArray<StandardSchemaIssueLike> };
+
+/** Structural representation of any Standard Schema v1 compatible schema. */
+export interface StandardSchemaLike<TOutput = unknown> {
+  readonly '~standard': {
+    validate(value: unknown): StandardSchemaResultLike | Promise<StandardSchemaResultLike>;
+    readonly types?: { readonly output: TOutput } | undefined;
+  };
+}
+
+/** Infers the output type of a Standard Schema v1 compatible schema. */
+export type InferStandardOutput<TSchema extends StandardSchemaLike> = NonNullable<
+  TSchema['~standard']['types']
+>['output'];
 
 function isSegmentObject(
   segment: PropertyKey | StandardSchemaPathSegment,
@@ -148,4 +161,26 @@ export function fromStandardResult(
     return null;
   }
   return fromStandardIssues(result.issues, options);
+}
+
+/**
+ * Validates `input` with any Standard Schema v1 library (Valibot, Zod, ArkType, ...) and
+ * resolves with the typed output, or rejects with a privacy-safe `ValidationError`.
+ *
+ * @example
+ * ```ts
+ * import { parseStandard } from 'valibot-validation-error/standard-schema';
+ * const user = await parseStandard(UserSchema, await request.json(), { prefix: 'Bad request' });
+ * ```
+ */
+export async function parseStandard<TSchema extends StandardSchemaLike>(
+  schema: TSchema,
+  input: unknown,
+  options?: FormattingOptions,
+): Promise<InferStandardOutput<TSchema>> {
+  const result = await schema['~standard'].validate(input);
+  if (result.issues) {
+    throw fromStandardIssues(result.issues, options);
+  }
+  return result.value as InferStandardOutput<TSchema>;
 }

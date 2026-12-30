@@ -9,6 +9,7 @@ import {
 } from './sanitize.js';
 import { type ExpandedIssueNode, expandIssues } from './sub-issues.js';
 import type {
+  FieldLookupOptions,
   FlatValidationErrors,
   IssuePathItemLike,
   IssueSource,
@@ -168,7 +169,10 @@ export function fieldErrorsFromIssues(
 ): Record<string, string[]> {
   const flat = flatFromIssues(issues, options);
   if (flat.root.length > 0) {
-    defineSafeProp(flat.nested, options?.rootKey ?? '_root', flat.root);
+    const rootKey = options?.rootKey ?? '_root';
+    const sameKey = hasOwn.call(flat.nested, rootKey) ? flat.nested[rootKey] : undefined;
+    for (const msg of sameKey ?? []) pushUnique(flat.root, msg, options?.deduplicate ?? true);
+    defineSafeProp(flat.nested, rootKey, flat.root);
   }
   return flat.nested;
 }
@@ -238,18 +242,23 @@ export function toFirstFieldError(
  * @example
  * ```ts
  * const emailErrors = getFieldErrors(result, 'email');
+ * const addressErrors = getFieldErrors(result, 'address', { includeNested: true });
  * ```
  */
 export function getFieldErrors(
   input: IssueSource,
   path: string,
-  options?: StructuredFormatOptions,
+  options?: FieldLookupOptions,
 ): string[] {
   const fields = toFieldErrors(input, options);
-  if (hasOwn.call(fields, path)) {
-    return fields[path] ?? [];
+  if (options?.includeNested) {
+    return Object.keys(fields)
+      .filter(
+        (key) => key === path || (key.startsWith(path) && /[.[/]/.test(key.charAt(path.length))),
+      )
+      .flatMap((key) => fields[key] ?? []);
   }
-  return [];
+  return hasOwn.call(fields, path) ? (fields[path] ?? []) : [];
 }
 
 /**
@@ -263,7 +272,7 @@ export function getFieldErrors(
 export function getFieldError(
   input: IssueSource,
   path: string,
-  options?: StructuredFormatOptions,
+  options?: FieldLookupOptions,
 ): string | undefined {
   return getFieldErrors(input, path, options)[0];
 }
@@ -281,7 +290,7 @@ export function getFieldError(
 export function hasFieldError(
   input: IssueSource,
   path: string,
-  options?: StructuredFormatOptions,
+  options?: FieldLookupOptions,
 ): boolean {
   return getFieldErrors(input, path, options).length > 0;
 }

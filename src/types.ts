@@ -16,11 +16,11 @@ export interface ValiIssueLike {
   readonly received: string;
   readonly message: string;
   readonly requirement?: unknown;
-  readonly path?: readonly IssuePathItemLike[];
-  readonly issues?: readonly ValiIssueLike[];
-  readonly lang?: string;
-  readonly abortEarly?: boolean;
-  readonly abortPipeEarly?: boolean;
+  readonly path?: readonly IssuePathItemLike[] | undefined;
+  readonly issues?: readonly ValiIssueLike[] | undefined;
+  readonly lang?: string | undefined;
+  readonly abortEarly?: boolean | undefined;
+  readonly abortPipeEarly?: boolean | undefined;
 }
 
 /** Structural subset of Valibot v1's `ValiError`. */
@@ -230,6 +230,15 @@ export interface StructuredFormatOptions {
   unionSeparator?: string;
   /** Key used for root-level errors in `toFieldErrors()` / `toFirstFieldError()`. @default '_root' */
   rootKey?: string;
+}
+
+/** Options accepted by `getFieldErrors`, `getFieldError`, and `hasFieldError`. */
+export interface FieldLookupOptions extends StructuredFormatOptions {
+  /**
+   * Also match errors below the path, so `'address'` covers `address.zip` and `address[0]`.
+   * @default false
+   */
+  includeNested?: boolean;
 }
 
 /** Nested error tree matching schema structure, with container errors stored under `errorsKey` (default `'_errors'`). */

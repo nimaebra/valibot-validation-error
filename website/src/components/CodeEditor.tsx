@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { type CodeLanguage, highlightCode } from '@/lib/highlighter';
+import type { Highlight } from '@/lib/highlighter';
+import type { CodeLanguage } from '@/lib/language';
 import { cn } from '@/lib/utils';
 
 interface CodeEditorProps {
@@ -23,9 +24,11 @@ export function CodeEditor({
   className,
   onFormatShortcut,
 }: CodeEditorProps) {
-  const [html, setHtml] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState<Highlight>();
+  const html = useMemo(() => highlight?.(value, language), [highlight, value, language]);
   const backdropRef = useRef<HTMLDivElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
+  const tabLeaves = useRef(false);
 
   const lineNumbers = useMemo(
     () => Array.from({ length: Math.max(1, value.split('\n').length) }, (_, idx) => idx + 1),
@@ -34,17 +37,16 @@ export function CodeEditor({
 
   useEffect(() => {
     let active = true;
-    highlightCode(value, language)
-      .then((out) => {
-        if (active) setHtml(out);
-      })
+    import('@/lib/highlighter')
+      .then((module) => module.loadHighlight())
+      .then((fn) => active && setHighlight(() => fn))
       .catch(() => {
-        if (active) setHtml(null);
+        // The editor still works without colours.
       });
     return () => {
       active = false;
     };
-  }, [value, language]);
+  }, []);
 
   const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
     if (backdropRef.current) {
@@ -65,7 +67,12 @@ export function CodeEditor({
       return;
     }
 
-    if (e.key !== 'Tab') return;
+    // Escape hands the next Tab back to the browser, so keyboard users can leave the editor.
+    if (e.key !== 'Tab') {
+      if (e.key !== 'Shift') tabLeaves.current = e.key === 'Escape';
+      return;
+    }
+    if (tabLeaves.current) return;
     e.preventDefault();
 
     const textarea = e.currentTarget;
@@ -116,19 +123,17 @@ export function CodeEditor({
   return (
     <div
       className={cn(
-        'relative flex h-[480px] w-full overflow-hidden bg-code font-mono text-[13px] leading-[1.6]',
+        'relative flex min-h-0 w-full flex-1 overflow-hidden bg-card font-mono text-xs leading-[1.6]',
         className,
       )}
     >
       <div
         ref={gutterRef}
         aria-hidden="true"
-        className="w-10 shrink-0 overflow-hidden border-r border-border/60 bg-muted/30 py-4 pr-2.5 text-right text-xs leading-[1.6] text-muted-foreground/70 select-none"
+        className="w-11 shrink-0 overflow-hidden py-4 pr-2 text-right text-muted-foreground select-none"
       >
         {lineNumbers.map((lineNo) => (
-          <div key={lineNo} className="leading-[1.6] text-[13px]">
-            {lineNo}
-          </div>
+          <div key={lineNo}>{lineNo}</div>
         ))}
       </div>
 
@@ -136,7 +141,7 @@ export function CodeEditor({
         <div
           ref={backdropRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden p-4 whitespace-pre [&_code]:block [&_code]:whitespace-pre [&_pre]:m-0 [&_pre]:bg-transparent [&_pre]:p-0"
+          className="pointer-events-none absolute inset-0 overflow-hidden p-4 whitespace-pre [&_code]:whitespace-pre"
         >
           {html ? (
             <div
@@ -157,11 +162,14 @@ export function CodeEditor({
           onChange={(e) => onChange(e.target.value)}
           onScroll={handleScroll}
           onKeyDown={handleKeyDown}
+          onBlur={() => {
+            tabLeaves.current = false;
+          }}
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"
-          className="relative z-10 size-full resize-none overflow-auto bg-transparent p-4 font-mono text-[13px] leading-[1.6] whitespace-pre text-transparent caret-foreground selection:bg-primary/25 focus:outline-none"
+          className="relative z-10 size-full resize-none overflow-auto bg-transparent p-4 font-mono text-xs leading-[1.6] whitespace-pre text-transparent caret-foreground selection:bg-primary/25 -outline-offset-3"
         />
       </div>
     </div>

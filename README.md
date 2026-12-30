@@ -68,17 +68,25 @@ pnpm add valibot-validation-error
 
 | Import                                                       | Gzipped    | Notes                                                                                                            |
 | ------------------------------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------- |
-| `fromValiError` (minimal core)                               | **3.2 KB** | Tree-shakes `createFormatter`, `unwrapResult`, `assertValid`, `mergeValidationErrors`, lookups, and all subpaths |
-| Full core (`.`)                                              | **4.8 KB** | All converters, control-flow helpers, structured outputs, lookups, `createFormatter`                             |
-| `./standard-schema`                                          | **3.7 KB** | Privacy-safe by default; zero Valibot dependency required                                                        |
-| `./http`                                                     | **3.0 KB** | RFC 9457 Problem Details + `createHttpFormatter` + `toProblemDetailsResponse`                                    |
-| `./cli`                                                      | **3.0 KB** | Zero-dependency ANSI pretty-printer + `groupByPath` + `locale` + `createCliFormatter`                            |
-| `./i18n` (single locale, e.g. `de` + `createMessageBuilder`) | **2.5 KB** | Preset alone is **180 B** gzip; unused locales tree-shake completely                                             |
-| `./i18n` (dynamic lookup, all 16 locales)                    | **3.5 KB** | `createLocalizedMessageBuilder` with all 16 built-in locales                                                     |
+| `fromValiError` (minimal core)                               | **3.4 KB** | Tree-shakes `createFormatter`, `unwrapResult`, `assertValid`, `mergeValidationErrors`, lookups, and all subpaths |
+| Full core (`.`)                                              | **5.0 KB** | All converters, control-flow helpers, structured outputs, lookups, `createFormatter`                             |
+| `./standard-schema`                                          | **3.8 KB** | Privacy-safe by default; zero Valibot dependency required                                                        |
+| `./http`                                                     | **3.1 KB** | RFC 9457 Problem Details + `createHttpFormatter` + `toProblemDetailsResponse`                                    |
+| `./cli`                                                      | **3.2 KB** | Zero-dependency ANSI pretty-printer + `groupByPath` + `locale` + `createCliFormatter`                            |
+| `./i18n` (single locale, e.g. `de` + `createMessageBuilder`) | **2.6 KB** | Preset alone is **180 B** gzip; unused locales tree-shake completely                                             |
+| `./i18n` (dynamic lookup, all 16 locales)                    | **3.6 KB** | `createLocalizedMessageBuilder` with all 16 built-in locales                                                     |
 
 ---
 
-## Key Features (v1.2.0)
+## New in 1.3.0
+
+- **Look up a field and everything below it:** `hasFieldError(result, 'address', { includeNested: true })` also covers `address.zip` and `address[0]`. Works on `getFieldError` and `getFieldErrors` too.
+- **Parse with any Standard Schema library:** `parseStandard(schema, input)` from `./standard-schema` returns typed output or throws a `ValidationError`.
+- **Correct paths inside nested unions:** errors now report `x` instead of `_root`, and `redactPaths` matches there too. If your code compares exact messages or field names, read [what changed](./CHANGELOG.md#output-changes-from-bug-fixes).
+
+---
+
+## Key Features
 
 - **Control-Flow & Multi-Source Merging:** `unwrapResult(result)` returns typed output or throws a privacy-safe `ValidationError`, `assertValid(result)` narrows in-place, and `mergeValidationErrors({ params, query, body })` combines heterogeneous results with immutable leading path prefixes.
 - **Uniform `IssueSource` & Field Lookups:** All structured helpers (`toArray`, `toFlat`, `toFieldErrors`, `toFirstFieldError`, `toNestedErrors`) and HTTP/CLI helpers accept `ValidationError`, `ValiError`, `SafeParseResult`, or raw `issues[]`. Query single fields via `getFieldError`, `getFieldErrors`, and `hasFieldError`.
@@ -129,6 +137,8 @@ return toProblemDetailsResponse(result.issues, {
 - [`examples/unwrap-and-assert.ts`](./examples/unwrap-and-assert.ts)
 - [`examples/merge-errors.ts`](./examples/merge-errors.ts)
 - [`examples/field-lookups.ts`](./examples/field-lookups.ts)
+- [`examples/nested-lookups.ts`](./examples/nested-lookups.ts)
+- [`examples/parse-standard.ts`](./examples/parse-standard.ts)
 - [`examples/configured-formatter.ts`](./examples/configured-formatter.ts)
 - [`examples/subpath-formatters.ts`](./examples/subpath-formatters.ts)
 - [`examples/form-errors.ts`](./examples/form-errors.ts)

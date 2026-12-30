@@ -126,7 +126,7 @@ function mergeFormatting(
   if (!overrides) {
     return defaults.messageBuilder ? { messageBuilder: defaults.messageBuilder } : defaults;
   }
-  if ('messageBuilder' in overrides) {
+  if ('messageBuilder' in overrides && overrides.messageBuilder !== undefined) {
     return overrides;
   }
   const { messageBuilder: _ignored, ...restDefaults } = defaults;

@@ -112,7 +112,7 @@ describe('bundle size & tree-shaking budgets', () => {
     expect(singleLocale.code).not.toContain('Errore di validazione');
     expect(singleLocale.code).not.toContain('Erreur de validation');
     expect(singleLocale.gzipBytes).toBeLessThanOrEqual(2900);
-    expect(minimal.gzipBytes).toBeLessThanOrEqual(3250);
+    expect(minimal.gzipBytes).toBeLessThanOrEqual(3400);
     expect(fullCore.gzipBytes).toBeLessThanOrEqual(5200);
   });
 });

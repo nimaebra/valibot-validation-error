@@ -684,40 +684,53 @@ exports[`golden outputs > nested intersect 1`] = `
 exports[`golden outputs > nested object union 1`] = `
 {
   "array": [
-    "Invalid type: Expected Object but received Object at "x"",
+    "Invalid key: Expected "a" but received undefined at "x.a" or Invalid key: Expected "b" but received undefined at "x.b"",
   ],
-  "bracket": "Validation error: Invalid type: Expected Object but received Object at ["x"]",
+  "bracket": "Validation error: Invalid key: Expected "a" but received undefined at ["x"]["a"] or Invalid key: Expected "b" but received undefined at ["x"]["b"]",
   "cli": "✖ Validation failed (1 issue)
-  • x: Invalid type: Expected Object but received Object [schema/union]",
+  • x.a: Invalid key: Expected "a" but received undefined [schema/object] or x.b: Invalid key: Expected "b" but received undefined [schema/object]",
   "cliGrouped": "[1;31m✖ Validation failed (1 issue)[0m
-  [31m•[0m [36mx[0m: Invalid type: Expected Object but received Object",
+  [31m•[0m [31m[0m [36mx.a[0m: Invalid key: Expected "a" but received undefined or [31m[0m [36mx.b[0m: Invalid key: Expected "b" but received undefined",
   "fields": {
-    "x": [
-      "Invalid type: Expected Object but received Object",
+    "x.a": [
+      "Invalid key: Expected "a" but received undefined",
+    ],
+    "x.b": [
+      "Invalid key: Expected "b" but received undefined",
     ],
   },
   "first": {
-    "x": "Invalid type: Expected Object but received Object",
+    "x.a": "Invalid key: Expected "a" but received undefined",
+    "x.b": "Invalid key: Expected "b" but received undefined",
   },
   "flat": {
     "nested": {
-      "x": [
-        "Invalid type: Expected Object but received Object",
+      "x.a": [
+        "Invalid key: Expected "a" but received undefined",
+      ],
+      "x.b": [
+        "Invalid key: Expected "b" but received undefined",
       ],
     },
     "root": [],
   },
-  "flatten": "Validation error: Invalid key: Expected "a" but received undefined at "a"; Invalid key: Expected "b" but received undefined at "b"",
-  "formatter": "API: Invalid type: Expected Object but received Object at "x"",
-  "german": "Validierungsfehler: Invalid type: Expected Object but received Object bei "x"",
+  "flatten": "Validation error: Invalid key: Expected "a" but received undefined at "x.a"; Invalid key: Expected "b" but received undefined at "x.b"",
+  "formatter": "API: Invalid key: Expected "a" but received undefined at "x.a" or Invalid key: Expected "b" but received undefined at "x.b"",
+  "german": "Validierungsfehler: Invalid key: Expected "a" but received undefined bei "x.a" oder Invalid key: Expected "b" but received undefined bei "x.b"",
   "http": {
-    "detail": "Invalid type: Expected Object but received Object at /x",
+    "detail": "Invalid key: Expected "a" but received undefined at /x/a or Invalid key: Expected "b" but received undefined at /x/b",
     "errors": [
       {
         "kind": "schema",
-        "message": "Invalid type: Expected Object but received Object",
-        "pointer": "/x",
-        "type": "union",
+        "message": "Invalid key: Expected "a" but received undefined",
+        "pointer": "/x/a",
+        "type": "object",
+      },
+      {
+        "kind": "schema",
+        "message": "Invalid key: Expected "b" but received undefined",
+        "pointer": "/x/b",
+        "type": "object",
       },
     ],
     "status": 422,
@@ -734,82 +747,89 @@ exports[`golden outputs > nested object union 1`] = `
         "type": "union",
       },
     ],
-    "message": "Validation error: Invalid type: Expected Object but received Object at "x"",
+    "message": "Validation error: Invalid key: Expected "a" but received undefined at "x.a" or Invalid key: Expected "b" but received undefined at "x.b"",
     "name": "ValibotValidationError",
   },
-  "limited": "Validation error: Invalid type: Expected Object but received Object at "x"",
+  "limited": "Validation error: Invalid key: Expected "a" but received undefined at "x.a" or Invalid key: Expected "b" but received undefined at "x.b"",
   "merged": {
-    "a": [
+    "body.x.a": [
       "Invalid key: Expected "a" but received undefined",
     ],
-    "b": [
+    "body.x.b": [
       "Invalid key: Expected "b" but received undefined",
     ],
   },
-  "message": "Validation error: Invalid type: Expected Object but received Object at "x"",
+  "message": "Validation error: Invalid key: Expected "a" but received undefined at "x.a" or Invalid key: Expected "b" but received undefined at "x.b"",
   "nested": {
     "x": {
-      "_errors": [
-        "Invalid type: Expected Object but received Object",
-      ],
+      "a": {
+        "_errors": [
+          "Invalid key: Expected "a" but received undefined",
+        ],
+      },
+      "b": {
+        "_errors": [
+          "Invalid key: Expected "b" but received undefined",
+        ],
+      },
     },
   },
   "parent": "Validation error: Invalid type: Expected Object but received Object at "x"",
-  "pointer": "Validation error: Invalid type: Expected Object but received Object at /x",
-  "received": "Validation error: Invalid type: Expected Object but received Object at "x"",
-  "standard": "Validation error: Invalid type: Expected Object but received Object at "x"",
+  "pointer": "Validation error: Invalid key: Expected "a" but received undefined at /x/a or Invalid key: Expected "b" but received undefined at /x/b",
+  "received": "Validation error: Invalid key: Expected "a" but received undefined at "x.a" or Invalid key: Expected "b" but received undefined at "x.b"",
+  "standard": "Validation error: Invalid key: Expected "a" but received undefined at "x.a" or Invalid key: Expected "b" but received undefined at "x.b"",
 }
 `;
 
 exports[`golden outputs > nested object union in array 1`] = `
 {
   "array": [
-    "Invalid key: Expected "a" but received undefined at "a" or Invalid key: Expected "b" but received undefined at "b"",
+    "Invalid key: Expected "a" but received undefined at "l[0].a" or Invalid key: Expected "b" but received undefined at "l[0].b"",
   ],
-  "bracket": "Validation error: Invalid key: Expected "a" but received undefined at ["a"] or Invalid key: Expected "b" but received undefined at ["b"]",
+  "bracket": "Validation error: Invalid key: Expected "a" but received undefined at ["l"][0]["a"] or Invalid key: Expected "b" but received undefined at ["l"][0]["b"]",
   "cli": "✖ Validation failed (1 issue)
-  • a: Invalid key: Expected "a" but received undefined [schema/object] or b: Invalid key: Expected "b" but received undefined [schema/object]",
+  • l[0].a: Invalid key: Expected "a" but received undefined [schema/object] or l[0].b: Invalid key: Expected "b" but received undefined [schema/object]",
   "cliGrouped": "[1;31m✖ Validation failed (1 issue)[0m
-  [31m•[0m [31m[0m [36ma[0m: Invalid key: Expected "a" but received undefined or [31m[0m [36mb[0m: Invalid key: Expected "b" but received undefined",
+  [31m•[0m [31m[0m [36ml[0].a[0m: Invalid key: Expected "a" but received undefined or [31m[0m [36ml[0].b[0m: Invalid key: Expected "b" but received undefined",
   "fields": {
-    "a": [
+    "l[0].a": [
       "Invalid key: Expected "a" but received undefined",
     ],
-    "b": [
+    "l[0].b": [
       "Invalid key: Expected "b" but received undefined",
     ],
   },
   "first": {
-    "a": "Invalid key: Expected "a" but received undefined",
-    "b": "Invalid key: Expected "b" but received undefined",
+    "l[0].a": "Invalid key: Expected "a" but received undefined",
+    "l[0].b": "Invalid key: Expected "b" but received undefined",
   },
   "flat": {
     "nested": {
-      "a": [
+      "l[0].a": [
         "Invalid key: Expected "a" but received undefined",
       ],
-      "b": [
+      "l[0].b": [
         "Invalid key: Expected "b" but received undefined",
       ],
     },
     "root": [],
   },
-  "flatten": "Validation error: Invalid key: Expected "a" but received undefined at "a"; Invalid key: Expected "b" but received undefined at "b"",
-  "formatter": "API: Invalid key: Expected "a" but received undefined at "a" or Invalid key: Expected "b" but received undefined at "b"",
-  "german": "Validierungsfehler: Invalid key: Expected "a" but received undefined bei "a" oder Invalid key: Expected "b" but received undefined bei "b"",
+  "flatten": "Validation error: Invalid key: Expected "a" but received undefined at "l[0].a"; Invalid key: Expected "b" but received undefined at "l[0].b"",
+  "formatter": "API: Invalid key: Expected "a" but received undefined at "l[0].a" or Invalid key: Expected "b" but received undefined at "l[0].b"",
+  "german": "Validierungsfehler: Invalid key: Expected "a" but received undefined bei "l[0].a" oder Invalid key: Expected "b" but received undefined bei "l[0].b"",
   "http": {
-    "detail": "Invalid key: Expected "a" but received undefined at /a or Invalid key: Expected "b" but received undefined at /b",
+    "detail": "Invalid key: Expected "a" but received undefined at /l/0/a or Invalid key: Expected "b" but received undefined at /l/0/b",
     "errors": [
       {
         "kind": "schema",
         "message": "Invalid key: Expected "a" but received undefined",
-        "pointer": "/a",
+        "pointer": "/l/0/a",
         "type": "object",
       },
       {
         "kind": "schema",
         "message": "Invalid key: Expected "b" but received undefined",
-        "pointer": "/b",
+        "pointer": "/l/0/b",
         "type": "object",
       },
     ],
@@ -827,82 +847,86 @@ exports[`golden outputs > nested object union in array 1`] = `
         "type": "union",
       },
     ],
-    "message": "Validation error: Invalid key: Expected "a" but received undefined at "a" or Invalid key: Expected "b" but received undefined at "b"",
+    "message": "Validation error: Invalid key: Expected "a" but received undefined at "l[0].a" or Invalid key: Expected "b" but received undefined at "l[0].b"",
     "name": "ValibotValidationError",
   },
-  "limited": "Validation error: Invalid key: Expected "a" but received undefined at "a" or Invalid key: Expected "b" but received undefined at "b"",
+  "limited": "Validation error: Invalid key: Expected "a" but received undefined at "l[0].a" or Invalid key: Expected "b" but received undefined at "l[0].b"",
   "merged": {
-    "a": [
+    "body.l[0].a": [
       "Invalid key: Expected "a" but received undefined",
     ],
-    "b": [
+    "body.l[0].b": [
       "Invalid key: Expected "b" but received undefined",
     ],
   },
-  "message": "Validation error: Invalid key: Expected "a" but received undefined at "a" or Invalid key: Expected "b" but received undefined at "b"",
+  "message": "Validation error: Invalid key: Expected "a" but received undefined at "l[0].a" or Invalid key: Expected "b" but received undefined at "l[0].b"",
   "nested": {
-    "a": {
-      "_errors": [
-        "Invalid key: Expected "a" but received undefined",
-      ],
-    },
-    "b": {
-      "_errors": [
-        "Invalid key: Expected "b" but received undefined",
-      ],
+    "l": {
+      "0": {
+        "a": {
+          "_errors": [
+            "Invalid key: Expected "a" but received undefined",
+          ],
+        },
+        "b": {
+          "_errors": [
+            "Invalid key: Expected "b" but received undefined",
+          ],
+        },
+      },
     },
   },
   "parent": "Validation error: Invalid type: Expected Object but received Object at "l[0]"",
-  "pointer": "Validation error: Invalid key: Expected "a" but received undefined at /a or Invalid key: Expected "b" but received undefined at /b",
-  "received": "Validation error: Invalid key: Expected "a" but received undefined at "a" or Invalid key: Expected "b" but received undefined at "b"",
-  "standard": "Validation error: Invalid key: Expected "a" but received undefined at "a" or Invalid key: Expected "b" but received undefined at "b"",
+  "pointer": "Validation error: Invalid key: Expected "a" but received undefined at /l/0/a or Invalid key: Expected "b" but received undefined at /l/0/b",
+  "received": "Validation error: Invalid key: Expected "a" but received undefined at "l[0].a" or Invalid key: Expected "b" but received undefined at "l[0].b"",
+  "standard": "Validation error: Invalid key: Expected "a" but received undefined at "l[0].a" or Invalid key: Expected "b" but received undefined at "l[0].b"",
 }
 `;
 
 exports[`golden outputs > nested piped union 1`] = `
 {
   "array": [
-    "Invalid email at "pw" or Invalid UUID at "pw"",
+    "Invalid email at "auth.pw" or Invalid UUID at "auth.pw"",
   ],
-  "bracket": "Validation error: Invalid email at ["pw"] or Invalid UUID at ["pw"]",
+  "bracket": "Validation error: Invalid email at ["auth"]["pw"] or Invalid UUID at ["auth"]["pw"]",
   "cli": "✖ Validation failed (1 issue)
-  • pw: Invalid email [validation/email] or pw: Invalid UUID [validation/uuid]",
+  • auth.pw: Invalid email [validation/email] or auth.pw: Invalid UUID [validation/uuid]",
   "cliGrouped": "[1;31m✖ Validation failed (1 issue)[0m
-  [31m•[0m [31m[0m [36mpw[0m: Invalid email or [31m[0m [36mpw[0m: Invalid UUID",
+  [31m•[0m [31m[0m [36mauth.pw[0m: Invalid email or [31m[0m [36mauth.pw[0m: Invalid UUID",
   "fields": {
-    "pw": [
+    "auth.pw": [
       "Invalid email",
       "Invalid UUID",
     ],
   },
   "first": {
-    "pw": "Invalid email",
+    "auth.pw": "Invalid email",
   },
   "flat": {
     "nested": {
-      "pw": [
+      "auth.pw": [
         "Invalid email",
         "Invalid UUID",
       ],
     },
     "root": [],
   },
-  "flatten": "Validation error: Invalid email at "pw"; Invalid UUID at "pw"",
-  "formatter": "API: Invalid email at "pw" or Invalid UUID at "pw"",
-  "german": "Validierungsfehler: Invalid email bei "pw" oder Invalid UUID bei "pw"",
+  "flatten": "Validation error: Invalid email at "auth.pw"; Invalid UUID at "auth.pw"",
+  "formatter": "API: Invalid email at "auth.pw" or Invalid UUID at "auth.pw"",
+  "german": "Validierungsfehler: Invalid email bei "auth.pw" oder Invalid UUID bei "auth.pw"",
   "http": {
-    "detail": "Invalid email at /pw or Invalid UUID at /pw",
+    "detail": "Invalid email at /auth/pw or Invalid UUID at /auth/pw",
     "errors": [
       {
         "kind": "validation",
         "message": "Invalid email",
-        "pointer": "/pw",
+        "pointer": "/auth/pw",
         "type": "email",
       },
       {
         "kind": "validation",
         "message": "Invalid UUID",
-        "pointer": "/pw",
+        "pointer": "/auth/pw",
         "type": "uuid",
       },
     ],
@@ -920,75 +944,71 @@ exports[`golden outputs > nested piped union 1`] = `
         "type": "union",
       },
     ],
-    "message": "Validation error: Invalid email at "pw" or Invalid UUID at "pw"",
+    "message": "Validation error: Invalid email at "auth.pw" or Invalid UUID at "auth.pw"",
     "name": "ValibotValidationError",
   },
-  "limited": "Validation error: Invalid email at "pw" or Invalid UUID at "pw"",
+  "limited": "Validation error: Invalid email at "auth.pw" or Invalid UUID at "auth.pw"",
   "merged": {
-    "pw": [
+    "body.auth.pw": [
       "Invalid email",
       "Invalid UUID",
     ],
   },
-  "message": "Validation error: Invalid email at "pw" or Invalid UUID at "pw"",
+  "message": "Validation error: Invalid email at "auth.pw" or Invalid UUID at "auth.pw"",
   "nested": {
-    "pw": {
-      "_errors": [
-        "Invalid email",
-        "Invalid UUID",
-      ],
+    "auth": {
+      "pw": {
+        "_errors": [
+          "Invalid email",
+          "Invalid UUID",
+        ],
+      },
     },
   },
   "parent": "Validation error: Invalid type: Expected Object but received Object at "auth"",
-  "pointer": "Validation error: Invalid email at /pw or Invalid UUID at /pw",
-  "received": "Validation error: Invalid email: Received "SECRET" at "pw" or Invalid UUID: Received "SECRET" at "pw"",
-  "standard": "Validation error: Invalid email at "pw" or Invalid UUID at "pw"",
+  "pointer": "Validation error: Invalid email at /auth/pw or Invalid UUID at /auth/pw",
+  "received": "Validation error: Invalid email at "auth.pw" or Invalid UUID at "auth.pw"",
+  "standard": "Validation error: Invalid email at "auth.pw" or Invalid UUID at "auth.pw"",
 }
 `;
 
 exports[`golden outputs > nested primitive union 1`] = `
 {
   "array": [
-    "Invalid type: Expected string but received boolean or Invalid type: Expected number but received boolean",
+    "Invalid type: Expected (string | number) but received boolean at "x"",
   ],
-  "bracket": "Validation error: Invalid type: Expected string but received boolean or Invalid type: Expected number but received boolean",
+  "bracket": "Validation error: Invalid type: Expected (string | number) but received boolean at ["x"]",
   "cli": "✖ Validation failed (1 issue)
-  • Invalid type: Expected string but received boolean [schema/string] or Invalid type: Expected number but received boolean [schema/number]",
+  • x: Invalid type: Expected (string | number) but received boolean [schema/union]",
   "cliGrouped": "[1;31m✖ Validation failed (1 issue)[0m
-  [31m•[0m [31m[0m Invalid type: Expected string but received boolean or [31m[0m Invalid type: Expected number but received boolean",
+  [31m•[0m [36mx[0m: Invalid type: Expected (string | number) but received boolean",
   "fields": {
-    "$form": [
-      "Invalid type: Expected string but received boolean",
-      "Invalid type: Expected number but received boolean",
+    "x": [
+      "Invalid type: Expected (string | number) but received boolean",
     ],
   },
   "first": {
-    "_root": "Invalid type: Expected string but received boolean",
+    "x": "Invalid type: Expected (string | number) but received boolean",
   },
   "flat": {
-    "nested": {},
-    "root": [
-      "Invalid type: Expected string but received boolean",
-      "Invalid type: Expected number but received boolean",
-    ],
+    "nested": {
+      "x": [
+        "Invalid type: Expected (string | number) but received boolean",
+      ],
+    },
+    "root": [],
   },
-  "flatten": "Validation error: Invalid type: Expected string but received boolean; Invalid type: Expected number but received boolean",
-  "formatter": "API: Invalid type: Expected string but received boolean or Invalid type: Expected number but received boolean",
-  "german": "Validierungsfehler: Invalid type: Expected string but received boolean oder Invalid type: Expected number but received boolean",
+  "flatten": "Validation error: Invalid type: Expected string but received boolean at "x"; Invalid type: Expected number but received boolean at "x"",
+  "formatter": "API: Invalid type: Expected (string | number) but received boolean at "x"",
+  "german": "Validierungsfehler: Invalid type: Expected (string | number) but received boolean bei "x"",
   "http": {
-    "detail": "Invalid type: Expected string but received boolean or Invalid type: Expected number but received boolean",
+    "detail": "Invalid type: Expected (string | number) but received boolean at /x",
     "errors": [
       {
         "kind": "schema",
-        "message": "Invalid type: Expected string but received boolean",
-        "pointer": "",
-        "type": "string",
-      },
-      {
-        "kind": "schema",
-        "message": "Invalid type: Expected number but received boolean",
-        "pointer": "",
-        "type": "number",
+        "message": "Invalid type: Expected (string | number) but received boolean",
+        "pointer": "/x",
+        "type": "union",
       },
     ],
     "status": 422,
@@ -1005,27 +1025,27 @@ exports[`golden outputs > nested primitive union 1`] = `
         "type": "union",
       },
     ],
-    "message": "Validation error: Invalid type: Expected string but received boolean or Invalid type: Expected number but received boolean",
+    "message": "Validation error: Invalid type: Expected (string | number) but received boolean at "x"",
     "name": "ValibotValidationError",
   },
-  "limited": "Validation error: Invalid type: Expected string but received boolean or Invalid type: Expected number but received boolean",
+  "limited": "Validation error: Invalid type: Expected (string | number) but received boolean at "x"",
   "merged": {
-    "_root": [
-      "Invalid type: Expected string but received boolean",
-      "Invalid type: Expected number but received boolean",
+    "body.x": [
+      "Invalid type: Expected (string | number) but received boolean",
     ],
   },
-  "message": "Validation error: Invalid type: Expected string but received boolean or Invalid type: Expected number but received boolean",
+  "message": "Validation error: Invalid type: Expected (string | number) but received boolean at "x"",
   "nested": {
-    "_errors": [
-      "Invalid type: Expected string but received boolean",
-      "Invalid type: Expected number but received boolean",
-    ],
+    "x": {
+      "_errors": [
+        "Invalid type: Expected (string | number) but received boolean",
+      ],
+    },
   },
   "parent": "Validation error: Invalid type: Expected (string | number) but received boolean at "x"",
-  "pointer": "Validation error: Invalid type: Expected string but received boolean or Invalid type: Expected number but received boolean",
-  "received": "Validation error: Invalid type: Expected string but received true or Invalid type: Expected number but received true",
-  "standard": "Validation error: Invalid type: Expected string but received boolean or Invalid type: Expected number but received boolean",
+  "pointer": "Validation error: Invalid type: Expected (string | number) but received boolean at /x",
+  "received": "Validation error: Invalid type: Expected (string | number) but received true at "x"",
+  "standard": "Validation error: Invalid type: Expected (string | number) but received boolean at "x"",
 }
 `;
 
@@ -1572,8 +1592,11 @@ exports[`golden outputs > root object union 1`] = `
   },
   "limited": "Validation error: Invalid key: Expected "a" but received undefined at "a" or Invalid key: Expected "b" but received undefined at "b"",
   "merged": {
-    "body": [
-      "Invalid type: Expected Object but received Object",
+    "body.a": [
+      "Invalid key: Expected "a" but received undefined",
+    ],
+    "body.b": [
+      "Invalid key: Expected "b" but received undefined",
     ],
   },
   "message": "Validation error: Invalid key: Expected "a" but received undefined at "a" or Invalid key: Expected "b" but received undefined at "b"",
@@ -1725,9 +1748,8 @@ exports[`golden outputs > root primitive union 1`] = `
   },
   "limited": "Validation error: Invalid type: Expected (string | number) but received boolean",
   "merged": {
-    "_root": [
-      "Invalid type: Expected string but received boolean",
-      "Invalid type: Expected number but received boolean",
+    "body": [
+      "Invalid type: Expected (string | number) but received boolean",
     ],
   },
   "message": "Validation error: Invalid type: Expected (string | number) but received boolean",

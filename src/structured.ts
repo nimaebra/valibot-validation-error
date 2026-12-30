@@ -168,7 +168,10 @@ export function fieldErrorsFromIssues(
 ): Record<string, string[]> {
   const flat = flatFromIssues(issues, options);
   if (flat.root.length > 0) {
-    defineSafeProp(flat.nested, options?.rootKey ?? '_root', flat.root);
+    const rootKey = options?.rootKey ?? '_root';
+    const sameKey = hasOwn.call(flat.nested, rootKey) ? flat.nested[rootKey] : undefined;
+    for (const msg of sameKey ?? []) pushUnique(flat.root, msg, options?.deduplicate ?? true);
+    defineSafeProp(flat.nested, rootKey, flat.root);
   }
   return flat.nested;
 }

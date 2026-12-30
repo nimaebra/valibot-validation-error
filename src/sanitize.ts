@@ -91,9 +91,12 @@ function compilePathPattern(pattern: string): RegExp {
 }
 
 function matchPath(path: string, rule: string | RegExp): boolean {
-  return typeof rule === 'string'
-    ? rule === path || (rule.includes('*') && compilePathPattern(rule).test(path))
-    : rule.test(path);
+  if (typeof rule === 'string') {
+    return rule === path || (rule.includes('*') && compilePathPattern(rule).test(path));
+  }
+  // `g` and `y` patterns remember their position, which would skip every other match.
+  rule.lastIndex = 0;
+  return rule.test(path);
 }
 
 /**

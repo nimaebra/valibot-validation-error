@@ -1,6 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <title>valibot-validation-error</title>
-  <rect x="4" y="13" width="56" height="26" rx="7" fill="#fdeaee" stroke="#b9153a" stroke-width="5" />
-  <rect x="14" y="22" width="5" height="8" rx="2" fill="#14213d" />
-  <rect x="4" y="47" width="36" height="6" rx="3" fill="#b9153a" />
+  <rect width="64" height="64" rx="14" fill="#0369a1" />
+  <text
+    x="50%"
+    y="54%"
+    text-anchor="middle"
+    dominant-baseline="middle"
+    font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, monospace"
+    font-size="30"
+    font-weight="700"
+    fill="#ffffff"
+  >
+    v!
+  </text>
 </svg>

@@ -1,6 +1,5 @@
-import '@fontsource-variable/hanken-grotesk/wght.css';
-import '@fontsource/ibm-plex-mono/latin-400.css';
-import '@fontsource/ibm-plex-mono/latin-500.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
+import '@fontsource-variable/plus-jakarta-sans/wght.css';
 import './index.css';
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';

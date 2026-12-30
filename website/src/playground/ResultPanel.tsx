@@ -13,14 +13,14 @@ import { generateUsageCode } from './codegen';
 import type { PlaygroundOptions, PlaygroundOutputTab, WorkerEvalResponse } from './types';
 
 const TABS: { id: PlaygroundOutputTab; label: string }[] = [
-  { id: 'string', label: 'Message' },
+  { id: 'string', label: 'String' },
   { id: 'fields', label: 'Fields' },
   { id: 'nested', label: 'Nested' },
-  { id: 'json', label: 'Flat and JSON' },
-  { id: 'http', label: 'API response' },
-  { id: 'cli', label: 'Terminal' },
+  { id: 'json', label: 'Flat / JSON' },
+  { id: 'http', label: 'HTTP' },
+  { id: 'cli', label: 'CLI' },
   { id: 'compare', label: 'Compare' },
-  { id: 'raw', label: 'Raw issues' },
+  { id: 'raw', label: 'Raw' },
   { id: 'code', label: 'Code' },
 ];
 
@@ -41,7 +41,10 @@ function Output({ tab, result }: { tab: PlaygroundOutputTab; result: WorkerEvalR
 
   if (!result.ok) {
     return (
-      <div role="alert" className="rounded-lg bg-error-surface p-4 text-destructive">
+      <div
+        role="alert"
+        className="rounded-lg border border-destructive/40 bg-error-surface p-4 text-sm text-destructive"
+      >
         <p className="font-semibold">{ERROR_TITLES[result.stage]}</p>
         <pre className="mt-1 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">
           {result.error}
@@ -53,7 +56,7 @@ function Output({ tab, result }: { tab: PlaygroundOutputTab; result: WorkerEvalR
   if (result.valid) {
     return (
       <>
-        <p className="font-semibold text-success">
+        <p className="rounded-lg border border-success/30 bg-success-surface px-3.5 py-2.5 text-sm font-medium text-success">
           The input is valid. Change a value to see errors.
         </p>
         <CodeBlock title="result.output" language="json" code={result.parsedOutput} />
@@ -83,7 +86,7 @@ function Output({ tab, result }: { tab: PlaygroundOutputTab; result: WorkerEvalR
     case 'http':
       return <Json title="toProblemDetails(result)" value={result.problemDetails} />;
     case 'cli':
-      return <AnsiTerminal output={result.cliAnsi} />;
+      return <AnsiTerminal title="formatCliError(result)" output={result.cliAnsi} />;
     case 'compare':
       return (
         <>
@@ -125,9 +128,9 @@ export function ResultPanel({
     <Tabs
       value={tab}
       onValueChange={(value) => onTabChange(value as PlaygroundOutputTab)}
-      className="min-h-0 flex-1 gap-3"
+      className="min-h-0 flex-1 gap-0"
     >
-      <div className="md:hidden">
+      <div className="border-b border-border bg-muted/40 p-2 md:hidden">
         <Select
           value={tab}
           onValueChange={(value) => value && onTabChange(value as PlaygroundOutputTab)}
@@ -144,17 +147,19 @@ export function ResultPanel({
           </SelectContent>
         </Select>
       </div>
-      <TabsList aria-label="Result format" className="max-md:hidden">
-        {TABS.map(({ id, label }) => (
-          <TabsTrigger key={id} value={id}>
-            {label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
+      <div className="border-b border-border bg-muted/40 px-2 py-1.5 max-md:hidden">
+        <TabsList aria-label="Result format">
+          {TABS.map(({ id, label }) => (
+            <TabsTrigger key={id} value={id} className="px-2">
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
       <TabsContent
         key={tab}
         value={tab}
-        className="flex min-h-0 flex-1 flex-col gap-3 lg:overflow-y-auto"
+        className="panel-in flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4"
       >
         {tab === 'code' ? (
           <CodeBlock title="usage.ts" code={code} />

@@ -56,8 +56,8 @@ async function buildContent() {
   if (history) history.sections = parseChangelog(changelog);
 
   const EXAMPLES = structuredClone(examples.EXAMPLES);
-  const RECIPES = structuredClone(recipes.RECIPES);
-  await highlightSamples([DOC_PAGES, EXAMPLES, RECIPES]);
+  const { RECIPES, SUBPATHS, PRIVACY_SAMPLE } = structuredClone({ ...recipes });
+  await highlightSamples([DOC_PAGES, EXAMPLES, RECIPES, SUBPATHS, PRIVACY_SAMPLE]);
 
   return {
     'virtual:docs': { DOC_PAGES },
@@ -70,7 +70,7 @@ async function buildContent() {
       })),
     },
     'virtual:examples': { EXAMPLES },
-    'virtual:recipes': { RECIPES },
+    'virtual:recipes': { RECIPES, SUBPATHS, PRIVACY_SAMPLE },
     'virtual:site': { VERSION: manifest.version as string, SIZES },
   };
 }

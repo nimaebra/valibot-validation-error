@@ -14,7 +14,7 @@ const template = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
 const base = process.env.VITE_BASE || '/';
 
 const assets = await fs.readdir(path.join(dist, 'assets'));
-const font = assets.find((name) => /^hanken-grotesk-latin-wght-normal.*\.woff2$/.test(name));
+const font = assets.find((name) => /^plus-jakarta-sans-latin-wght-normal.*\.woff2$/.test(name));
 if (!font) throw new Error('The main font is missing from the build');
 
 const escapeHtml = (text) =>
@@ -41,7 +41,7 @@ function head(route) {
     `<meta property="og:image" content="${SITE_URL}/og.png" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:alt" content="A sign-up form showing which fields are wrong, and why" />',
+    '<meta property="og:image:alt" content="Clean, privacy-safe errors for Valibot, with a formatted error message below" />',
     '<meta name="twitter:card" content="summary_large_image" />',
   ].join('\n    ');
 }

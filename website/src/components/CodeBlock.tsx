@@ -34,9 +34,9 @@ export function CodeBlock({ code, title, language, html, className }: CodeBlockP
 
   return (
     <figure
-      className={cn('min-w-0 overflow-hidden rounded-lg border border-border bg-card', className)}
+      className={cn('min-w-0 overflow-hidden rounded-lg border border-border bg-code', className)}
     >
-      <figcaption className="flex items-center justify-between gap-2 border-b border-border py-1 pr-1 pl-4 text-sm text-muted-foreground">
+      <figcaption className="flex items-center justify-between gap-2 border-b border-border bg-muted/60 py-0.5 pr-1 pl-3.5 font-mono text-xs text-muted-foreground">
         <span className="min-w-0 truncate">{title}</span>
         <CopyButton text={code} label={`Copy ${title}`} />
       </figcaption>

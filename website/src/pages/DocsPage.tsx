@@ -1,5 +1,5 @@
 import { DOC_PAGES } from 'virtual:docs';
-import { ChevronDown, Link2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Link2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CodeBlock } from '@/components/CodeBlock';
 import { useCopy } from '@/components/CopyButton';
@@ -10,15 +10,18 @@ import { REPO_URL } from '@/lib/meta';
 import { useHashScroll } from '@/lib/useHashScroll';
 import { cn } from '@/lib/utils';
 
+const pagerClass =
+  'flex flex-col gap-1 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted';
+
 const CATEGORIES = Array.from(new Set(DOC_PAGES.map((page) => page.category)));
 
 function DocsNav({ current, onNavigate }: { current: string; onNavigate?: () => void }) {
   return (
-    <nav aria-label="Docs" className="grid gap-5 text-[1rem]">
+    <nav aria-label="Docs" className="grid gap-6 text-sm">
       {CATEGORIES.map((category) => (
         <div key={category}>
-          <p className="font-bold">{category}</p>
-          <ul className="mt-1">
+          <p className="px-2.5 font-semibold">{category}</p>
+          <ul className="mt-1.5 grid gap-0.5">
             {DOC_PAGES.filter((page) => page.category === category).map((page) => {
               const active = page.slug === current;
               return (
@@ -28,8 +31,10 @@ function DocsNav({ current, onNavigate }: { current: string; onNavigate?: () => 
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex min-h-9 items-center max-lg:min-h-11 hover:text-foreground hover:underline',
-                      active ? 'font-semibold' : 'text-muted-foreground',
+                      'flex min-h-8 items-center rounded-md px-2.5 py-1 font-medium transition-colors max-lg:min-h-11',
+                      active
+                        ? 'bg-secondary'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                     )}
                   >
                     {page.title}
@@ -191,19 +196,23 @@ export function DocsPage({ slug }: { slug: string }) {
   );
 
   return (
-    <div className="wrap grid gap-x-14 gap-y-6 py-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:py-12 xl:grid-cols-[13rem_minmax(0,1fr)_11rem]">
+    <div className="wrap grid gap-x-10 gap-y-6 py-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:py-10 xl:grid-cols-[15rem_minmax(0,1fr)_12rem]">
       <div className="lg:hidden">
         <button
           type="button"
           onClick={() => setNavOpen((open) => !open)}
           aria-expanded={navOpen}
           aria-controls="docs-nav"
-          className="flex min-h-12 w-full cursor-pointer items-center justify-between rounded-lg border border-input bg-card px-4 font-semibold"
+          className="flex min-h-12 w-full cursor-pointer items-center justify-between rounded-lg border border-border bg-card px-4 text-sm font-semibold"
         >
-          All docs pages
+          Browse docs
           <ChevronDown className={cn('size-5', navOpen && 'rotate-180')} aria-hidden="true" />
         </button>
-        <div id="docs-nav" hidden={!navOpen} className="px-4 pt-5">
+        <div
+          id="docs-nav"
+          hidden={!navOpen}
+          className="mt-2 rounded-xl border border-border bg-card p-3"
+        >
           <DocsNav current={slug} onNavigate={() => setNavOpen(false)} />
         </div>
       </div>
@@ -216,7 +225,7 @@ export function DocsPage({ slug }: { slug: string }) {
 
       <article className="doc-prose min-w-0">
         <h1>{page.title}</h1>
-        <p className="text-lg text-muted-foreground">
+        <p className="text-muted-foreground">
           <RichText text={page.summary} />
         </p>
         {page.sections.map((section) => (
@@ -227,17 +236,26 @@ export function DocsPage({ slug }: { slug: string }) {
           <a href={editUrl} className="text-link inline-flex min-h-11 items-center">
             Edit this page on GitHub
           </a>
-          <nav aria-label="Previous and next page" className="mt-3 flex flex-wrap gap-x-10 gap-y-3">
+          <nav aria-label="Previous and next page" className="mt-3 grid gap-3 sm:grid-cols-2">
             {previous && (
-              <Link to={`/docs/${previous.slug}`} className="group mr-auto block py-1">
-                <span className="block text-sm text-muted-foreground">Previous</span>
-                <span className="font-semibold group-hover:underline">{previous.title}</span>
+              <Link to={`/docs/${previous.slug}`} className={pagerClass}>
+                <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                  Previous
+                </span>
+                <span className="text-sm font-semibold">{previous.title}</span>
               </Link>
             )}
             {next && (
-              <Link to={`/docs/${next.slug}`} className="group ml-auto block py-1 text-right">
-                <span className="block text-sm text-muted-foreground">Next</span>
-                <span className="font-semibold group-hover:underline">{next.title}</span>
+              <Link
+                to={`/docs/${next.slug}`}
+                className={cn(pagerClass, 'items-end text-right sm:col-start-2')}
+              >
+                <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                  Next
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </span>
+                <span className="text-sm font-semibold">{next.title}</span>
               </Link>
             )}
           </nav>
@@ -249,16 +267,18 @@ export function DocsPage({ slug }: { slug: string }) {
           aria-label="On this page"
           className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto p-1 text-sm"
         >
-          <p className="font-bold">On this page</p>
-          <ul className="mt-1">
+          <p className="font-semibold">On this page</p>
+          <ul className="mt-2 border-l border-border">
             {page.sections.map((section) => (
               <li key={section.id}>
                 <a
                   href={`#${section.id}`}
                   aria-current={active === section.id ? 'location' : undefined}
                   className={cn(
-                    'block py-1.5 hover:text-foreground hover:underline',
-                    active === section.id ? 'font-semibold' : 'text-muted-foreground',
+                    '-ml-px block border-l-2 py-1 pl-3 transition-colors',
+                    active === section.id
+                      ? 'border-primary font-medium'
+                      : 'border-transparent text-muted-foreground hover:text-foreground',
                   )}
                 >
                   {section.heading}

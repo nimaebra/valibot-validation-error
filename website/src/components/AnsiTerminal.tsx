@@ -11,7 +11,7 @@ interface StyleState {
 }
 
 const ANSI_COLORS: Record<number, string> = {
-  31: '#ff9bb0',
+  31: '#f98a8a',
   32: '#34d399',
   33: '#fbbf24',
   34: '#60a5fa',
@@ -77,15 +77,31 @@ function renderAnsi(text: string): ReactNode[] {
 }
 
 /** Terminal output, always on a dark surface so the ANSI colours keep their contrast. */
-export function AnsiTerminal({ output, className }: { output: string; className?: string }) {
+export function AnsiTerminal({
+  output,
+  title = 'stderr',
+  className,
+}: {
+  output: string;
+  title?: string;
+  className?: string;
+}) {
   return (
-    <pre
+    <figure
       className={cn(
-        'min-w-0 rounded-lg bg-[#111a30] p-4 text-xs leading-relaxed whitespace-pre-wrap text-[#eef2fb] [overflow-wrap:anywhere] dark:bg-[#0b1224]',
+        'min-w-0 overflow-hidden rounded-lg border border-border bg-[#0b1016] text-slate-100',
         className,
       )}
     >
-      {renderAnsi(output)}
-    </pre>
+      <figcaption className="flex items-center gap-2 border-b border-white/10 px-3.5 py-2 font-mono text-xs text-slate-400">
+        <span className="size-2.5 shrink-0 rounded-full bg-rose-500/80" />
+        <span className="size-2.5 shrink-0 rounded-full bg-amber-400/80" />
+        <span className="size-2.5 shrink-0 rounded-full bg-emerald-400/80" />
+        <span className="ml-1.5 min-w-0 truncate">{title}</span>
+      </figcaption>
+      <pre className="p-4 text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+        {renderAnsi(output)}
+      </pre>
+    </figure>
   );
 }

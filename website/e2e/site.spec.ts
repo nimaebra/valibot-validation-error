@@ -75,14 +75,19 @@ test('unknown pages answer 404 and older URLs still work', async ({ page }) => {
   expect((await open(page, './docs'))?.status()).toBe(200);
 });
 
-test('the landing form updates its messages', async ({ page }) => {
+test('the landing demo updates with the typed values', async ({ page }) => {
   await open(page, './');
   const email = page.getByLabel('Email');
   await expect(email).toHaveAttribute('aria-invalid', 'true');
   await email.fill('ada@example.com');
-  await expect(page.locator('#email-message')).toHaveText('Looks good');
-  await page.getByRole('tab', { name: 'API response' }).click();
+  await expect(page.locator('#email-state')).toHaveText('Valid');
+  await email.fill('someone@');
+  await expect(page.getByText('Received "someone@"')).toHaveCount(0);
+  await page.getByText('Hide typed values').click();
+  await expect(page.getByText('Received "someone@"')).toBeVisible();
+  await page.getByRole('tab', { name: 'HTTP 422' }).click();
   await expect(page.getByRole('tabpanel').filter({ hasText: '"status": 422' })).toBeVisible();
+  await email.fill('ada@example.com');
   await page.getByLabel('Password').fill('long enough password');
   await page.getByLabel('ZIP code').fill('94110');
   await expect(page.getByText('Every field is valid').first()).toBeVisible();
@@ -161,7 +166,7 @@ test('keyboard users can leave the editor and resize the panels', async ({ page,
   const divider = page.getByRole('separator', { name: 'Resize panels' });
   await divider.focus();
   await page.keyboard.press('ArrowRight');
-  await expect(divider).toHaveAttribute('aria-valuenow', '50');
+  await expect(divider).toHaveAttribute('aria-valuenow', '40');
 });
 
 test('touch targets are at least 44 px tall', async ({ page, isMobile }) => {

@@ -24,12 +24,14 @@ async function pipeStream(
   bytes: Uint8Array<ArrayBuffer>,
   transform: CompressionStream | DecompressionStream,
 ): Promise<Uint8Array> {
+  // Read while writing: waiting for the write first can hang, because nothing drains the stream.
   const writer = transform.writable.getWriter();
-  await writer.write(bytes);
-  await writer.close();
-  const response = new Response(transform.readable);
-  const buf = await response.arrayBuffer();
-  return new Uint8Array(buf);
+  const [buffer] = await Promise.all([
+    new Response(transform.readable).arrayBuffer(),
+    writer.write(bytes),
+    writer.close(),
+  ]);
+  return new Uint8Array(buffer);
 }
 
 function parsePayload(json: string): PlaygroundSharePayload | null {

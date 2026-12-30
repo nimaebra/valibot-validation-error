@@ -4,12 +4,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node -e \"import('node:fs').then(fs => fs.copyFileSync('dist/index.html', 'dist/404.html'))\"",
-    "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node build/prerender.mjs",
+    "preview": "node build/serve.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.96.0",
@@ -22,12 +26,15 @@
     "valibot-validation-error": "workspace:*"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.1.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^6.4.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

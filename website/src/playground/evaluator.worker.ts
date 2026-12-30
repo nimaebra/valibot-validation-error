@@ -194,3 +194,6 @@ self.onmessage = (event: MessageEvent<WorkerEvalRequest>) => {
     self.postMessage(res);
   }
 };
+
+// The page starts its time limit only once the worker has loaded.
+self.postMessage({ ready: true });

@@ -26,8 +26,8 @@ export function RichText({ text }: RichTextProps) {
 
     if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
       nodes.push(
-        <strong key={i} className="font-semibold text-foreground">
-          {part.slice(2, -2)}
+        <strong key={i}>
+          <RichText text={part.slice(2, -2)} />
         </strong>,
       );
       continue;
@@ -43,25 +43,14 @@ export function RichText({ text }: RichTextProps) {
           const to = hashIdx >= 0 ? href.slice(0, hashIdx) : href;
           const hash = hashIdx >= 0 ? href.slice(hashIdx) : undefined;
           nodes.push(
-            <Link
-              key={i}
-              to={to}
-              hash={hash}
-              className="font-medium text-primary underline underline-offset-4 hover:opacity-80"
-            >
+            <Link key={i} to={to} hash={hash} className="text-link">
               {label}
             </Link>,
           );
           continue;
         }
         nodes.push(
-          <a
-            key={i}
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium text-primary underline underline-offset-4 hover:opacity-80"
-          >
+          <a key={i} href={href} target="_blank" rel="noreferrer" className="text-link">
             {label}
           </a>,
         );

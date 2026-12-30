@@ -1,89 +1,39 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Hash, List } from 'lucide-react';
+import { DOC_PAGES } from 'virtual:docs';
+import { ChevronDown, Link2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CodeBlock } from '@/components/CodeBlock';
+import { useCopy } from '@/components/CopyButton';
 import { Link } from '@/components/Link';
 import { RichText } from '@/components/RichText';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { DOC_PAGES } from '@/data/docs';
+import type { DocPage, DocSection } from '@/data/docs';
+import { REPO_URL } from '@/lib/meta';
+import { useHashScroll } from '@/lib/useHashScroll';
 import { cn } from '@/lib/utils';
 
-interface DocsPageProps {
-  slug?: string;
-}
+const CATEGORIES = Array.from(new Set(DOC_PAGES.map((page) => page.category)));
 
-export function DocsPage({ slug }: DocsPageProps) {
-  const index = Math.max(
-    0,
-    DOC_PAGES.findIndex((p) => p.slug === (slug || 'getting-started')),
-  );
-  const page = DOC_PAGES[index] ?? DOC_PAGES[0];
-  const prev = index > 0 ? DOC_PAGES[index - 1] : undefined;
-  const next = index < DOC_PAGES.length - 1 ? DOC_PAGES[index + 1] : undefined;
-  const categories = useMemo(() => Array.from(new Set(DOC_PAGES.map((p) => p.category))), []);
-
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [activeSectionId, setActiveSectionId] = useState<string>(page?.sections[0]?.id ?? '');
-
-  useEffect(() => {
-    setMobileNavOpen(false);
-    const hashId = window.location.hash.replace(/^#/, '');
-    if (hashId) {
-      const target = document.getElementById(hashId);
-      if (target) {
-        target.scrollIntoView({ behavior: 'auto', block: 'start' });
-        setActiveSectionId(hashId);
-        return;
-      }
-    }
-    setActiveSectionId(page?.sections[0]?.id ?? '');
-  }, [page]);
-
-  useEffect(() => {
-    if (!page) return;
-    const elements = page.sections
-      .map((s) => document.getElementById(s.id))
-      .filter((el): el is HTMLElement => el !== null);
-    if (elements.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        const top = visible[0]?.target.id;
-        if (top) setActiveSectionId(top);
-      },
-      { rootMargin: '-80px 0px -65% 0px', threshold: 0 },
-    );
-
-    for (const el of elements) observer.observe(el);
-    return () => observer.disconnect();
-  }, [page]);
-
-  if (!page) return null;
-
-  const sidebarContent = (
-    <nav className="flex flex-col gap-6" aria-label="Documentation sections">
-      {categories.map((cat) => (
-        <div key={cat} className="flex flex-col gap-1">
-          <div className="mb-1 px-2.5 text-sm font-semibold text-foreground">{cat}</div>
-          <ul className="flex flex-col gap-0.5">
-            {DOC_PAGES.filter((p) => p.category === cat).map((item) => {
-              const active = item.slug === page.slug;
+function DocsNav({ current, onNavigate }: { current: string; onNavigate?: () => void }) {
+  return (
+    <nav aria-label="Docs" className="grid gap-5 text-[1rem]">
+      {CATEGORIES.map((category) => (
+        <div key={category}>
+          <p className="font-bold">{category}</p>
+          <ul className="mt-1">
+            {DOC_PAGES.filter((page) => page.category === category).map((page) => {
+              const active = page.slug === current;
               return (
-                <li key={item.slug}>
-                  <Button
-                    variant={active ? 'secondary' : 'ghost'}
-                    size="sm"
-                    nativeButton={false}
-                    className="w-full justify-start"
-                    render={
-                      <Link to={`/docs/${item.slug}`} onClick={() => setMobileNavOpen(false)}>
-                        {item.title}
-                      </Link>
-                    }
-                  />
+                <li key={page.slug}>
+                  <Link
+                    to={`/docs/${page.slug}`}
+                    onClick={onNavigate}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex min-h-9 items-center max-lg:min-h-11 hover:text-foreground hover:underline',
+                      active ? 'font-semibold' : 'text-muted-foreground',
+                    )}
+                  >
+                    {page.title}
+                  </Link>
                 </li>
               );
             })}
@@ -92,175 +42,231 @@ export function DocsPage({ slug }: DocsPageProps) {
       ))}
     </nav>
   );
+}
 
+function HeadingLink({ section }: { section: DocSection }) {
+  const [state, copy] = useCopy();
   return (
-    <div className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:py-10">
-      {/* Mobile collapsible docs navigation */}
-      <div className="lg:hidden">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setMobileNavOpen((v) => !v)}
-          className="w-full justify-between"
-          aria-expanded={mobileNavOpen}
-        >
-          <span className="inline-flex items-center gap-2">
-            <List className="size-4" />
-            <span>Browse docs ({page.title})</span>
-          </span>
-          <ChevronDown
-            className={cn('size-4 transition-transform', mobileNavOpen && 'rotate-180')}
-          />
-        </Button>
-        {mobileNavOpen && (
-          <div className="mt-2 rounded-xl border border-border bg-card p-4">{sidebarContent}</div>
-        )}
-      </div>
+    <a
+      href={`#${section.id}`}
+      aria-label={`Copy link to ${section.heading}`}
+      onClick={(event) => copy(event.currentTarget.href)}
+      className="ml-1 inline-flex min-h-8 min-w-8 items-center justify-center gap-1 align-middle text-sm font-medium tracking-normal text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:opacity-100"
+    >
+      <Link2 className="size-4" aria-hidden="true" />
+      <span aria-live="polite">
+        {state === 'copied' && 'Link copied'}
+        {state === 'failed' && "Couldn't copy"}
+      </span>
+    </a>
+  );
+}
 
-      {/* Desktop Sticky Sidebar */}
-      <aside className="hidden lg:col-span-3 lg:block">
-        <div className="sticky top-20">{sidebarContent}</div>
-      </aside>
-
-      {/* Main Content */}
-      <article className="doc-prose min-w-0 lg:col-span-7">
-        <h1>{page.title}</h1>
+function Section({ section }: { section: DocSection }) {
+  return (
+    <section aria-labelledby={section.id}>
+      <h2 className="group">
+        <span id={section.id}>{section.heading}</span>
+        <HeadingLink section={section} />
+      </h2>
+      {section.body && (
         <p>
-          <RichText text={page.summary} />
+          <RichText text={section.body} />
         </p>
-
-        {page.sections.map((section) => (
-          <section key={section.id} id={section.id}>
-            <h2 className="group flex items-center gap-2">
-              <span>{section.heading}</span>
-              <a
-                href={`#${section.id}`}
-                aria-label={`Link to ${section.heading}`}
-                className="text-muted-foreground opacity-0 transition-opacity hover:text-primary focus:opacity-100 group-hover:opacity-100"
-              >
-                <Hash className="size-4" />
-              </a>
-            </h2>
+      )}
+      {section.bullets && (
+        <ul>
+          {section.bullets.map((bullet) => (
+            <li key={bullet}>
+              <RichText text={bullet} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {section.groups?.map((group) => (
+        <div key={group.heading}>
+          {group.heading && <h3>{group.heading}</h3>}
+          {group.intro && (
             <p>
-              <RichText text={section.body} />
+              <RichText text={group.intro} />
             </p>
-            {section.bullets && (
-              <ul className="list-disc">
-                {section.bullets.map((b) => (
-                  <li key={b}>
-                    <RichText text={b} />
-                  </li>
-                ))}
-              </ul>
-            )}
-            {section.table && (
-              <div className="overflow-x-auto">
-                <table>
-                  <thead>
-                    <tr>
-                      {section.table.headers.map((h) => (
-                        <th key={h}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {section.table.rows.map((row) => (
-                      <tr key={row.join('|')}>
-                        {row.map((cell, ci) => {
-                          const header = section.table?.headers[ci] ?? String(ci);
-                          return (
-                            <td
-                              key={`${header}-${cell}`}
-                              className={ci === 0 ? 'font-mono text-foreground' : ''}
-                            >
-                              {ci === 0 ? cell : <RichText text={cell} />}
-                            </td>
-                          );
-                        })}
-                      </tr>
+          )}
+          <ul>
+            {group.items.map((item) => (
+              <li key={item.text}>
+                <RichText text={item.text} />
+                {item.children.length > 0 && (
+                  <ul>
+                    {item.children.map((child) => (
+                      <li key={child}>
+                        <RichText text={child} />
+                      </li>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {section.code && (
-              <div className="my-4">
-                <CodeBlock
-                  title={section.code.title}
-                  language={section.code.title === 'terminal' ? 'bash' : 'ts'}
-                  code={section.code.content}
-                />
-              </div>
-            )}
-          </section>
-        ))}
-
-        {/* Prev / Next */}
-        <Separator className="mt-12" />
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          {prev ? (
-            <Button
-              variant="outline"
-              nativeButton={false}
-              className="h-auto flex-col items-start gap-1 p-4 text-left"
-              render={
-                <Link to={`/docs/${prev.slug}`}>
-                  <span className="inline-flex items-center gap-1 text-sm font-normal text-muted-foreground">
-                    <ChevronLeft data-icon="inline-start" />
-                    Previous
-                  </span>
-                  <span className="text-sm font-semibold text-foreground">{prev.title}</span>
-                </Link>
-              }
-            />
-          ) : (
-            <div />
-          )}
-          {next && (
-            <Button
-              variant="outline"
-              nativeButton={false}
-              className="h-auto flex-col items-end gap-1 p-4 text-right"
-              render={
-                <Link to={`/docs/${next.slug}`}>
-                  <span className="inline-flex items-center gap-1 text-sm font-normal text-muted-foreground">
-                    Next
-                    <ChevronRight data-icon="inline-end" />
-                  </span>
-                  <span className="text-sm font-semibold text-foreground">{next.title}</span>
-                </Link>
-              }
-            />
-          )}
-        </div>
-      </article>
-
-      {/* On-page TOC with scroll-spy */}
-      <aside className="hidden lg:col-span-2 lg:block">
-        <div className="sticky top-20">
-          <div className="mb-2 text-sm font-semibold text-foreground">On this page</div>
-          <ul className="flex flex-col gap-1.5 border-l border-border text-sm">
-            {page.sections.map((section) => {
-              const active = activeSectionId === section.id;
-              return (
-                <li key={section.id}>
-                  <a
-                    href={`#${section.id}`}
-                    onClick={() => setActiveSectionId(section.id)}
-                    className={cn(
-                      '-ml-px block border-l-2 pl-3 transition-colors',
-                      active
-                        ? 'border-primary font-medium text-foreground'
-                        : 'border-transparent text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {section.heading}
-                  </a>
-                </li>
-              );
-            })}
+                  </ul>
+                )}
+              </li>
+            ))}
           </ul>
         </div>
+      ))}
+      {section.table && (
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: lets keyboard users scroll wide tables
+        <div className="mt-5 overflow-x-auto" tabIndex={0}>
+          <table
+            className={cn(
+              'data-table',
+              section.table.headers.length > 3 ? 'min-w-[48rem]' : 'min-w-[34rem]',
+            )}
+          >
+            <thead>
+              <tr>
+                {section.table.headers.map((header) => (
+                  <th key={header} scope="col">
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {section.table.rows.map((row) => (
+                <tr key={row.join('|')}>
+                  {row.map((cell, index) => (
+                    <td key={section.table?.headers[index]}>
+                      <RichText text={cell} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {section.code && (
+        <CodeBlock
+          className="mt-5"
+          title={section.code.title}
+          code={section.code.content}
+          html={section.code.html}
+        />
+      )}
+    </section>
+  );
+}
+
+function useActiveSection(page: DocPage): string | undefined {
+  const [active, setActive] = useState(page.sections[0]?.id);
+
+  useEffect(() => {
+    setActive(page.sections[0]?.id);
+    const headings = page.sections
+      .map((section) => document.getElementById(section.id))
+      .filter((element) => element !== null);
+    const update = () => {
+      const passed = headings.filter((heading) => heading.getBoundingClientRect().top < 140);
+      setActive((passed.at(-1) ?? headings[0])?.id);
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, [page]);
+
+  return active;
+}
+
+export function DocsPage({ slug }: { slug: string }) {
+  const index = DOC_PAGES.findIndex((entry) => entry.slug === slug);
+  const page = DOC_PAGES[index];
+  if (!page) throw new Error(`Unknown docs page: ${slug}`);
+  const previous = DOC_PAGES[index - 1];
+  const next = DOC_PAGES[index + 1];
+
+  const [navOpen, setNavOpen] = useState(false);
+  const active = useActiveSection(page);
+
+  useHashScroll();
+
+  const editUrl = useMemo(
+    () =>
+      `${REPO_URL}/edit/main/${slug === 'changelog' ? 'CHANGELOG.md' : 'website/src/data/docs.ts'}`,
+    [slug],
+  );
+
+  return (
+    <div className="wrap grid gap-x-14 gap-y-6 py-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:py-12 xl:grid-cols-[13rem_minmax(0,1fr)_11rem]">
+      <div className="lg:hidden">
+        <button
+          type="button"
+          onClick={() => setNavOpen((open) => !open)}
+          aria-expanded={navOpen}
+          aria-controls="docs-nav"
+          className="flex min-h-12 w-full cursor-pointer items-center justify-between rounded-lg border border-input bg-card px-4 font-semibold"
+        >
+          All docs pages
+          <ChevronDown className={cn('size-5', navOpen && 'rotate-180')} aria-hidden="true" />
+        </button>
+        <div id="docs-nav" hidden={!navOpen} className="px-4 pt-5">
+          <DocsNav current={slug} onNavigate={() => setNavOpen(false)} />
+        </div>
+      </div>
+
+      <aside className="hidden lg:block">
+        <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto p-1">
+          <DocsNav current={slug} />
+        </div>
+      </aside>
+
+      <article className="doc-prose min-w-0">
+        <h1>{page.title}</h1>
+        <p className="text-lg text-muted-foreground">
+          <RichText text={page.summary} />
+        </p>
+        {page.sections.map((section) => (
+          <Section key={section.id} section={section} />
+        ))}
+
+        <footer className="mt-14 border-t border-border pt-5">
+          <a href={editUrl} className="text-link inline-flex min-h-11 items-center">
+            Edit this page on GitHub
+          </a>
+          <nav aria-label="Previous and next page" className="mt-3 flex flex-wrap gap-x-10 gap-y-3">
+            {previous && (
+              <Link to={`/docs/${previous.slug}`} className="group mr-auto block py-1">
+                <span className="block text-sm text-muted-foreground">Previous</span>
+                <span className="font-semibold group-hover:underline">{previous.title}</span>
+              </Link>
+            )}
+            {next && (
+              <Link to={`/docs/${next.slug}`} className="group ml-auto block py-1 text-right">
+                <span className="block text-sm text-muted-foreground">Next</span>
+                <span className="font-semibold group-hover:underline">{next.title}</span>
+              </Link>
+            )}
+          </nav>
+        </footer>
+      </article>
+
+      <aside className="hidden xl:block">
+        <nav
+          aria-label="On this page"
+          className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto p-1 text-sm"
+        >
+          <p className="font-bold">On this page</p>
+          <ul className="mt-1">
+            {page.sections.map((section) => (
+              <li key={section.id}>
+                <a
+                  href={`#${section.id}`}
+                  aria-current={active === section.id ? 'location' : undefined}
+                  className={cn(
+                    'block py-1.5 hover:text-foreground hover:underline',
+                    active === section.id ? 'font-semibold' : 'text-muted-foreground',
+                  )}
+                >
+                  {section.heading}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </aside>
     </div>
   );

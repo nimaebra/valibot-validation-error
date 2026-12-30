@@ -39,6 +39,8 @@ jobs:
 
   website:
     runs-on: ubuntu-latest
+    env:
+      VITE_BASE: /valibot-validation-error/
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -49,7 +51,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm --filter website typecheck
-      - run: VITE_BASE=/valibot-validation-error/ pnpm build:web
+      - run: pnpm --filter website test
+      - run: pnpm build:web
+      - run: pnpm --filter website exec playwright install --with-deps chromium
+      - run: pnpm test:web
 
   runtime-compat:
     needs: check

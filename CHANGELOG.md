@@ -38,7 +38,8 @@ Check these if your code or tests compare exact messages or field names.
 
 ### Website
 
-- New design for every page, with light and dark themes and self-hosted fonts.
+- Clearer pages in light and dark, with self-hosted fonts and no sideways scrolling on phones.
+- The demo on the home page uses the values you type.
 - Every page is a real HTML file that answers with status 200, with its own title, description and preview image. Before, all pages except the home page answered 404.
 - The playground works on phones, has resizable panels on desktop, and includes an example with a nested union.
 - Fixed copying a playground link, which could hang in current versions of Chrome.

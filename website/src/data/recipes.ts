@@ -107,3 +107,103 @@ if (!result.success) {
     },
   },
 ];
+
+export interface Subpath {
+  id: string;
+  /** Keys of the measured sizes; two keys show a range. */
+  sizes: ('minimal' | 'core' | 'standardSchema' | 'http' | 'cli' | 'oneLocale')[];
+  summary: string;
+  code: CodeSample;
+}
+
+export const SUBPATHS: Subpath[] = [
+  {
+    id: 'core',
+    sizes: ['minimal', 'core'],
+    summary: 'Messages, field maps, lookups, merging and createFormatter.',
+    code: {
+      title: 'valibot-validation-error',
+      language: 'ts',
+      content: `import { createFormatter } from 'valibot-validation-error';
+
+const fmt = createFormatter({
+  prefix: 'Invalid payload',
+  redactPaths: ['password', 'auth.*'],
+});
+
+const err = fmt.fromResult(result);`,
+    },
+  },
+  {
+    id: 'standard-schema',
+    sizes: ['standardSchema'],
+    summary: 'The same messages for Zod, ArkType and other Standard Schema libraries.',
+    code: {
+      title: 'valibot-validation-error/standard-schema',
+      language: 'ts',
+      content: `import { parseStandard } from 'valibot-validation-error/standard-schema';
+
+// Works with sync and async schemas. Throws a ValidationError.
+const order = await parseStandard(OrderSchema, input);`,
+    },
+  },
+  {
+    id: 'http',
+    sizes: ['http'],
+    summary: 'API responses in the RFC 9457 Problem Details format.',
+    code: {
+      title: 'valibot-validation-error/http',
+      language: 'ts',
+      content: `import { toProblemDetailsResponse } from 'valibot-validation-error/http';
+
+return toProblemDetailsResponse(result, {
+  status: 422,
+  instance: '/api/orders',
+  extensions: { requestId: 'req_01' },
+});`,
+    },
+  },
+  {
+    id: 'cli',
+    sizes: ['cli'],
+    summary: 'Coloured terminal output that respects NO_COLOR.',
+    code: {
+      title: 'valibot-validation-error/cli',
+      language: 'ts',
+      content: `import { formatCliError } from 'valibot-validation-error/cli';
+
+console.error(formatCliError(result, {
+  groupByPath: true,
+  showMetadata: true,
+}));`,
+    },
+  },
+  {
+    id: 'i18n',
+    sizes: ['oneLocale'],
+    summary: '16 languages for the connecting words. You only ship the ones you import.',
+    code: {
+      title: 'valibot-validation-error/i18n',
+      language: 'ts',
+      content: `import { createMessageBuilder } from 'valibot-validation-error';
+import { de } from 'valibot-validation-error/i18n';
+
+const format = createMessageBuilder(de);
+console.error(format(result.issues));`,
+    },
+  },
+];
+
+export const PRIVACY_SAMPLE: CodeSample = {
+  title: 'validator.ts',
+  content: `import { createFormatter } from 'valibot-validation-error';
+
+const validator = createFormatter({
+  includeReceived: true,
+  redactPaths: ['password', 'auth.*', 'users[*].ssn', '**.apiKey'],
+});
+
+const err = validator.fromResult(result);
+// These fields stay hidden in messages, toJSON(), field maps,
+// API responses and terminal output.`,
+};

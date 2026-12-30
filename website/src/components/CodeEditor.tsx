@@ -123,14 +123,14 @@ export function CodeEditor({
   return (
     <div
       className={cn(
-        'relative flex min-h-0 w-full flex-1 overflow-hidden bg-card font-mono text-xs leading-[1.6]',
+        'relative flex min-h-0 w-full flex-1 overflow-hidden bg-code font-mono text-xs leading-[1.6]',
         className,
       )}
     >
       <div
         ref={gutterRef}
         aria-hidden="true"
-        className="w-11 shrink-0 overflow-hidden py-4 pr-2 text-right text-muted-foreground select-none"
+        className="w-11 shrink-0 overflow-hidden border-r border-border/60 bg-muted/40 py-4 pr-2.5 text-right text-muted-foreground select-none"
       >
         {lineNumbers.map((lineNo) => (
           <div key={lineNo}>{lineNo}</div>

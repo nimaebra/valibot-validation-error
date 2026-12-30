@@ -12,6 +12,8 @@ declare module 'virtual:examples' {
 }
 declare module 'virtual:recipes' {
   export const RECIPES: import('./data/recipes').Recipe[];
+  export const SUBPATHS: import('./data/recipes').Subpath[];
+  export const PRIVACY_SAMPLE: import('./data/docs').CodeSample;
 }
 declare module 'virtual:site' {
   export const VERSION: string;

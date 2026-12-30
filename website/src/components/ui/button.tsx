@@ -9,7 +9,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklch,var(--primary),var(--foreground)_15%)]",
         outline:
-          "border-input bg-card hover:bg-muted aria-expanded:bg-muted",
+          "border-border bg-background hover:bg-muted aria-expanded:bg-muted dark:border-[#334155] dark:bg-secondary/50 dark:hover:bg-secondary",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
@@ -19,10 +19,10 @@ const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 gap-2 px-4",
-        sm: "h-9 gap-1.5 px-3",
-        lg: "h-12 gap-2 px-5 text-base",
-        icon: "size-10",
+        default: "h-9 gap-2 px-3.5",
+        sm: "h-8 gap-1.5 px-2.5",
+        lg: "h-11 gap-2 px-5",
+        icon: "size-9",
       },
     },
     defaultVariants: {

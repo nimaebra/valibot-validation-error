@@ -38,7 +38,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
       type="button"
       variant="ghost"
       size="sm"
-      className="shrink-0 text-muted-foreground"
+      className="shrink-0 font-sans text-xs text-muted-foreground"
       aria-label={state === 'idle' ? label : LABELS[state]}
       onClick={() => copy(text)}
     >

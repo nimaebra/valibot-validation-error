@@ -1,4 +1,5 @@
 import { EXAMPLES } from 'virtual:examples';
+import { Play } from 'lucide-react';
 import { useState } from 'react';
 import { CodeBlock } from '@/components/CodeBlock';
 import { Link } from '@/components/Link';
@@ -13,8 +14,8 @@ export function ExamplesPage() {
 
   return (
     <div className="wrap py-12">
-      <h1 className="text-4xl sm:text-5xl">Examples</h1>
-      <p className="mt-4 max-w-[58ch] text-lg text-muted-foreground">
+      <h1 className="text-3xl font-extrabold sm:text-4xl">Examples</h1>
+      <p className="mt-3 max-w-[60ch] text-muted-foreground">
         Short recipes to copy into your project. Most open in the playground, where you can change
         the schema and input.
       </p>
@@ -25,36 +26,47 @@ export function ExamplesPage() {
           <Button
             key={name}
             type="button"
-            variant={name === category ? 'default' : 'outline'}
+            variant="outline"
             aria-pressed={name === category}
             onClick={() => setCategory(name)}
+            className="aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-accent-foreground dark:aria-pressed:border-primary dark:aria-pressed:bg-accent"
           >
             {name}
           </Button>
         ))}
       </fieldset>
 
-      <div className="mt-10">
+      <div key={category} className="panel-in mt-8 grid items-start gap-6 lg:grid-cols-2">
         {visible.map((item) => (
           <article
             key={item.id}
             id={item.id}
-            className="grid gap-x-12 gap-y-5 border-t border-border py-9 lg:grid-cols-[2fr_3fr]"
+            className="card-hover min-w-0 rounded-xl border border-border bg-card p-4"
           >
-            <div>
-              <h2 className="text-2xl">{item.title}</h2>
-              <p className="mt-2 max-w-[48ch] text-muted-foreground">{item.description}</p>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-base font-semibold">{item.title}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+              </div>
               {item.presetId && (
-                <Link
-                  to="/playground"
-                  hash={`#preset=${item.presetId}`}
-                  className="text-link mt-2 inline-flex min-h-11 items-center"
-                >
-                  Open in the playground
-                </Link>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={
+                    <Link
+                      to="/playground"
+                      hash={`#preset=${item.presetId}`}
+                      aria-label={`Open ${item.title} in the playground`}
+                    >
+                      <Play />
+                      Open
+                    </Link>
+                  }
+                />
               )}
             </div>
-            <div className="grid min-w-0 gap-3">
+            <div className="mt-4 grid gap-3">
               <CodeBlock title={item.code.title} code={item.code.content} html={item.code.html} />
               <CodeBlock
                 title={item.preview.title}

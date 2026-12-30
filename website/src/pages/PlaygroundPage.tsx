@@ -1,4 +1,4 @@
-import { RotateCcw, Share2 } from 'lucide-react';
+import { RotateCcw, Share2, SlidersHorizontal } from 'lucide-react';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { CodeEditor } from '@/components/CodeEditor';
 import { useCopy } from '@/components/CopyButton';
@@ -31,16 +31,18 @@ function describe(result: WorkerEvalResponse | null): string {
 }
 
 const panelClass =
-  'flex min-h-0 flex-col overflow-hidden rounded-lg border border-border bg-card max-lg:h-[62dvh]';
+  'flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card max-lg:h-[62dvh]';
 const panelTitle =
-  'flex min-h-11 items-center justify-between border-b border-border pr-1 pl-4 text-sm font-semibold';
+  'flex min-h-11 shrink-0 items-center justify-between border-b border-border bg-muted/40 pr-1.5 pl-4 text-sm font-semibold';
 
 export function PlaygroundPage() {
   const { hash } = useRoute();
   const [state, setState] = useState<PlaygroundState>(() => fromPreset(findPreset(null)));
   const [panel, setPanel] = useState<Panel>('schema');
   const [shareState, copyLink] = useCopy();
-  const { split, container, dividerProps } = useSplit(46);
+  // `null` follows the screen: the options column is shown when there is room for three.
+  const [optionsShown, setOptionsShown] = useState<boolean | null>(null);
+  const { split, container, dividerProps } = useSplit(36);
   const result = useEvaluator(state.schema, state.input, state.options);
   const status = describe(result);
 
@@ -80,12 +82,15 @@ export function PlaygroundPage() {
     await copyLink(window.location.href);
   };
 
+  const toggleOptions = () =>
+    setOptionsShown((shown) => !(shown ?? window.matchMedia('(min-width: 80rem)').matches));
+
   const onlyOn = (id: Panel) => (panel === id ? '' : 'max-lg:hidden');
 
   return (
-    <div className="mx-auto flex w-full max-w-[100rem] flex-col px-[clamp(1.125rem,2.5vw,2rem)] py-5 lg:h-[calc(100dvh-4rem)] lg:min-h-[44rem]">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h1 className="text-2xl max-sm:w-full">Playground</h1>
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col px-4 py-4 sm:px-6 lg:h-[calc(100dvh-3.75rem)] lg:min-h-[42rem]">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+        <h1 className="text-base max-sm:w-full">Playground</h1>
         <Select value={state.presetId} onValueChange={(value) => value && applyPreset(value)}>
           <SelectTrigger className="w-60 max-sm:w-full" aria-label="Start from an example">
             <SelectValue>
@@ -100,15 +105,34 @@ export function PlaygroundPage() {
             ))}
           </SelectContent>
         </Select>
-        <Button type="button" variant="outline" onClick={() => applyPreset(state.presetId)}>
-          <RotateCcw />
-          Reset
-        </Button>
-        <Button type="button" onClick={share}>
-          <Share2 />
-          Copy link
-        </Button>
-        <p role="status" className="text-sm">
+        <p
+          role="status"
+          className={cn(
+            'rounded-full px-2.5 py-0.5 font-mono text-xs max-lg:sr-only',
+            !result && 'bg-muted text-muted-foreground',
+            result &&
+              (result.ok && result.valid
+                ? 'bg-success-surface text-success'
+                : 'bg-error-surface text-destructive'),
+          )}
+        >
+          {status}
+        </p>
+        <div className="flex gap-2 sm:order-2">
+          <Button type="button" variant="outline" onClick={toggleOptions} className="max-lg:hidden">
+            <SlidersHorizontal />
+            Options
+          </Button>
+          <Button type="button" variant="outline" onClick={() => applyPreset(state.presetId)}>
+            <RotateCcw />
+            Reset
+          </Button>
+          <Button type="button" onClick={share}>
+            <Share2 />
+            Copy link
+          </Button>
+        </div>
+        <p role="status" className="text-sm sm:order-1 sm:ml-auto">
           {shareState === 'copied' && <span className="text-success">Link copied</span>}
           {shareState === 'failed' && (
             <span className="text-destructive">
@@ -119,7 +143,11 @@ export function PlaygroundPage() {
       </div>
 
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add form semantics */}
-      <div role="group" aria-label="Panel" className="mt-4 grid grid-cols-4 gap-1 lg:hidden">
+      <div
+        role="group"
+        aria-label="Panel"
+        className="mt-3 grid grid-cols-4 gap-1 rounded-lg bg-muted p-1 lg:hidden"
+      >
         {(['schema', 'input', 'options', 'result'] as const).map((id) => (
           <button
             key={id}
@@ -127,8 +155,9 @@ export function PlaygroundPage() {
             aria-pressed={panel === id}
             onClick={() => setPanel(id)}
             className={cn(
-              'min-h-12 rounded-md px-1 text-sm leading-tight font-medium text-muted-foreground capitalize',
-              panel === id && 'bg-primary text-primary-foreground',
+              'min-h-12 rounded-md border border-transparent px-1 text-sm leading-tight font-medium text-muted-foreground capitalize',
+              panel === id &&
+                'border-border bg-background text-foreground dark:border-[#334155] dark:bg-secondary',
             )}
           >
             {id}
@@ -140,9 +169,9 @@ export function PlaygroundPage() {
       <div
         ref={container}
         style={{ '--split': `${split}%` } as CSSProperties}
-        className="mt-3 min-h-0 flex-1 lg:mt-4 lg:grid lg:grid-cols-[var(--split)_1.25rem_minmax(0,1fr)]"
+        className="mt-3 min-h-0 flex-1 lg:grid lg:grid-cols-[var(--split)_1rem_minmax(0,1fr)]"
       >
-        <div className="min-h-0 gap-4 lg:grid lg:grid-rows-[3fr_2fr]">
+        <div className="min-h-0 gap-3 lg:grid lg:grid-rows-[3fr_2fr]">
           <section aria-label="Schema" className={cn(panelClass, onlyOn('schema'))}>
             <h2 className={panelTitle}>Schema</h2>
             <CodeEditor
@@ -176,32 +205,33 @@ export function PlaygroundPage() {
           <span className="h-12 w-1 rounded-full bg-input group-hover:bg-primary" />
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col gap-4">
-          <div className={onlyOn('options')}>
-            <OptionsPanel
-              options={state.options}
-              onChange={(patch) =>
-                setState((prev) => ({ ...prev, options: { ...prev.options, ...patch } }))
-              }
-            />
-          </div>
+        <div className="flex min-h-0 min-w-0 gap-4 max-lg:flex-col">
+          <section
+            aria-label="Options"
+            className={cn(
+              panelClass,
+              'lg:w-64 lg:shrink-0',
+              onlyOn('options'),
+              optionsShown === null && 'lg:max-xl:hidden',
+              optionsShown === false && 'lg:hidden',
+            )}
+          >
+            <h2 className={panelTitle}>Options</h2>
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: lets keyboard users scroll the list */}
+            <div className="min-h-0 overflow-y-auto px-4 pb-4" tabIndex={0}>
+              <OptionsPanel
+                options={state.options}
+                onChange={(patch) =>
+                  setState((prev) => ({ ...prev, options: { ...prev.options, ...patch } }))
+                }
+              />
+            </div>
+          </section>
           <section
             aria-label="Result"
-            className={cn('flex min-h-0 flex-1 flex-col', onlyOn('result'))}
+            className={cn(panelClass, 'flex-1 max-lg:flex-none', onlyOn('result'))}
           >
-            <h2 className="mb-2 flex items-baseline gap-3 text-lg max-lg:sr-only">
-              Result
-              <span
-                role="status"
-                className={cn(
-                  'text-sm font-medium tracking-normal',
-                  result?.ok && result.valid ? 'text-success' : 'text-destructive',
-                  !result && 'text-muted-foreground',
-                )}
-              >
-                {status}
-              </span>
-            </h2>
+            <h2 className="sr-only">Result</h2>
             <ResultPanel
               tab={state.tab}
               onTabChange={(tab) => update({ tab })}
@@ -213,7 +243,7 @@ export function PlaygroundPage() {
           </section>
         </div>
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">
+      <p className="mt-2.5 text-xs text-muted-foreground">
         Runs in your browser. Nothing you type is sent anywhere. In the editors, Tab indents; press
         Escape first to move on with Tab.
       </p>

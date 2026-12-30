@@ -98,7 +98,10 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
                   event.preventDefault();
                   go(hit);
                 }}
-                className={cn('block rounded-md px-3 py-2', index === active && 'bg-secondary')}
+                className={cn(
+                  'block rounded-md px-3 py-2',
+                  index === active && 'bg-accent text-accent-foreground',
+                )}
               >
                 <span className="flex items-baseline justify-between gap-4 font-semibold">
                   {hit.title}

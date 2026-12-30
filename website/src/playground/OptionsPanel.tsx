@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import {
@@ -8,7 +8,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 import type { PlaygroundOptions } from './types';
 
 const LOCALES = [
@@ -42,7 +41,7 @@ interface OptionsPanelProps {
 function Labelled({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold">
+      <label htmlFor={id} className="mb-1 block font-mono text-xs">
         {label}
       </label>
       {children}
@@ -51,11 +50,9 @@ function Labelled({ id, label, children }: { id: string; label: string; children
 }
 
 export function OptionsPanel({ options, onChange }: OptionsPanelProps) {
-  const [open, setOpen] = useState<string | null>('privacy');
-
   const check = (key: KeysOf<boolean>, label: string) => (
     // biome-ignore lint/a11y/noLabelWithoutControl: Checkbox renders the labelled input
-    <label className="flex min-h-10 cursor-pointer items-center gap-3 text-sm max-md:min-h-11 pointer-coarse:min-h-11">
+    <label className="flex min-h-8 cursor-pointer items-center gap-2.5 font-mono text-xs max-md:min-h-11 pointer-coarse:min-h-11">
       <Checkbox
         checked={options[key]}
         onCheckedChange={(checked) => onChange({ [key]: checked })}
@@ -71,6 +68,7 @@ export function OptionsPanel({ options, onChange }: OptionsPanelProps) {
         value={options[key]}
         placeholder={placeholder}
         spellCheck={false}
+        className="font-mono"
         onChange={(event) => onChange({ [key]: event.target.value })}
       />
     </Labelled>
@@ -83,6 +81,7 @@ export function OptionsPanel({ options, onChange }: OptionsPanelProps) {
         type="number"
         min={min}
         max={max}
+        className="font-mono"
         value={options[key]}
         onChange={(event) =>
           onChange({ [key]: Math.min(max, Math.max(min, Number(event.target.value) || min)) })
@@ -101,7 +100,7 @@ export function OptionsPanel({ options, onChange }: OptionsPanelProps) {
         value={options[key]}
         onValueChange={(value) => value && onChange({ [key]: value } as Partial<PlaygroundOptions>)}
       >
-        <SelectTrigger id={`option-${key}`} className="w-full">
+        <SelectTrigger id={`option-${key}`} className="w-full font-mono">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -121,8 +120,8 @@ export function OptionsPanel({ options, onChange }: OptionsPanelProps) {
       label: 'Privacy',
       controls: (
         <>
-          {check('includeReceived', 'includeReceived: show typed values')}
-          {field('redactPathsText', 'redactPaths, separated by commas', 'password, auth.*')}
+          {check('includeReceived', 'includeReceived')}
+          {field('redactPathsText', 'redactPaths (comma separated)', 'password, auth.*')}
         </>
       ),
     },
@@ -132,12 +131,10 @@ export function OptionsPanel({ options, onChange }: OptionsPanelProps) {
       controls: (
         <>
           {field('prefix', 'prefix', 'Empty uses the language default')}
-          {choice('locale', 'Language preset', LOCALES)}
+          {choice('locale', 'locale', LOCALES)}
           {number('maxIssuesInMessage', 'maxIssuesInMessage', 1, 99)}
-          <div>
-            {check('capitalize', 'capitalize')}
-            {check('deduplicate', 'deduplicate')}
-          </div>
+          {check('capitalize', 'capitalize')}
+          {check('deduplicate', 'deduplicate')}
         </>
       ),
     },
@@ -157,45 +154,19 @@ export function OptionsPanel({ options, onChange }: OptionsPanelProps) {
       label: 'API and terminal',
       controls: (
         <>
-          {number('httpStatus', 'API status', 100, 599)}
-          {field('httpInstance', 'API instance')}
-          {check('cliGroupByPath', 'Terminal: groupByPath')}
-          {check('cliShowMetadata', 'Terminal: showMetadata')}
+          {number('httpStatus', 'status', 100, 599)}
+          {field('httpInstance', 'instance')}
+          {check('cliGroupByPath', 'groupByPath')}
+          {check('cliShowMetadata', 'showMetadata')}
         </>
       ),
     },
   ];
-  const active = groups.find((group) => group.id === open);
 
-  return (
-    <section
-      aria-label="Options"
-      className="@container rounded-lg border border-border bg-card p-3 lg:p-2"
-    >
-      <div className="flex flex-wrap gap-1">
-        {groups.map((group) => (
-          <button
-            key={group.id}
-            type="button"
-            aria-expanded={group.id === open}
-            aria-controls="option-group"
-            onClick={() => setOpen(group.id === open ? null : group.id)}
-            className={cn(
-              'min-h-10 cursor-pointer rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground max-md:min-h-11 pointer-coarse:min-h-11',
-              group.id === open && 'bg-secondary text-foreground',
-            )}
-          >
-            {group.label}
-          </button>
-        ))}
-      </div>
-      <div
-        id="option-group"
-        hidden={!active}
-        className={cn(active && 'grid items-end gap-x-5 gap-y-3 px-2 pt-3 pb-2 @md:grid-cols-2')}
-      >
-        {active?.controls}
-      </div>
-    </section>
-  );
+  return groups.map((group) => (
+    <fieldset key={group.id} className="grid gap-3 border-border not-first:mt-5 not-first:border-t">
+      <legend className="float-left w-full pt-4 text-sm font-semibold">{group.label}</legend>
+      {group.controls}
+    </fieldset>
+  ));
 }

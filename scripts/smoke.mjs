@@ -20,7 +20,7 @@ const EXPORTS = {
     'toFirstFieldError',
     'toNestedErrors',
   ],
-  'standard-schema': ['fromStandardIssues', 'fromStandardResult'],
+  'standard-schema': ['fromStandardIssues', 'fromStandardResult', 'parseStandard'],
   http: ['toProblemDetails', 'toProblemDetailsResponse', 'createHttpFormatter'],
   cli: ['formatCliError', 'createCliFormatter', 'stripAnsi'],
   i18n: ['createLocalizedMessageBuilder', 'getLocalePreset', 'en', 'de'],

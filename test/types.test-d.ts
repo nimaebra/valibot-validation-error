@@ -33,7 +33,7 @@ import {
   type ValidationErrorFormatter,
   type ValiErrorLike,
 } from '../src/index.js';
-import { fromStandardResult } from '../src/standard-schema.js';
+import { fromStandardResult, parseStandard } from '../src/standard-schema.js';
 
 const Schema = v.object({
   email: v.pipe(v.string(), v.email()),
@@ -129,5 +129,16 @@ describe('type compatibility with real valibot v1', () => {
 
     expectTypeOf(createHttpFormatter({ status: 422 })).toEqualTypeOf<HttpErrorFormatter>();
     expectTypeOf(createCliFormatter({ locale: de })).toEqualTypeOf<CliErrorFormatter>();
+  });
+
+  it('typechecks v1.3.0 nested lookups and parseStandard', () => {
+    const res = v.safeParse(Schema, { email: 'a@b.com', age: 21 });
+    expectTypeOf(getFieldErrors(res, 'a', { includeNested: true })).toEqualTypeOf<string[]>();
+    expectTypeOf(
+      createFormatter().hasFieldError(res, 'a', { includeNested: true }),
+    ).toEqualTypeOf<boolean>();
+    expectTypeOf(parseStandard(Schema, {})).toEqualTypeOf<Promise<v.InferOutput<typeof Schema>>>();
+    const Trimmed = v.pipe(v.string(), v.transform(Number));
+    expectTypeOf(parseStandard(Trimmed, '')).toEqualTypeOf<Promise<number>>();
   });
 });

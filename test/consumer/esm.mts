@@ -4,7 +4,7 @@ import { fromResult, getFieldError, unwrapResult } from 'valibot-validation-erro
 import { formatCliError } from 'valibot-validation-error/cli';
 import { toProblemDetails } from 'valibot-validation-error/http';
 import { de } from 'valibot-validation-error/i18n';
-import { fromStandardResult } from 'valibot-validation-error/standard-schema';
+import { fromStandardResult, parseStandard } from 'valibot-validation-error/standard-schema';
 
 const Schema = v.object({ email: v.pipe(v.string(), v.email()) });
 const bad = v.safeParse(Schema, { email: 'SECRET' });
@@ -14,6 +14,7 @@ const message: string = fromResult(bad, de).message;
 const field: string | undefined = getFieldError(bad, 'email');
 const email: string = unwrapResult(v.safeParse(Schema, { email: 'a@b.co' })).email;
 const standard = fromStandardResult(await Schema['~standard'].validate({ email: 'SECRET' }));
+const parsed: { email: string } = await parseStandard(Schema, { email: 'a@b.co' });
 const outputs = [
   message,
   field,
@@ -22,6 +23,10 @@ const outputs = [
   formatCliError(bad, { colors: false }),
 ];
 
-if (email !== 'a@b.co' || outputs.some((o) => !o || o.includes('SECRET'))) {
+if (
+  email !== 'a@b.co' ||
+  parsed.email !== email ||
+  outputs.some((o) => !o || o.includes('SECRET'))
+) {
   throw new Error(`unexpected output: ${JSON.stringify(outputs)}`);
 }

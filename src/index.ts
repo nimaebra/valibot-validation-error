@@ -28,6 +28,7 @@ export {
   toNestedErrors,
 } from './structured.js';
 export type {
+  FieldLookupOptions,
   FlatValidationErrors,
   FormattingOptions,
   FromErrorOptions,

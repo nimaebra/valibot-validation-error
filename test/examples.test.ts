@@ -21,6 +21,8 @@ describe('examples smoke tests', () => {
     await import('../examples/merge-errors.js');
     await import('../examples/field-lookups.js');
     await import('../examples/subpath-formatters.js');
+    await import('../examples/nested-lookups.js');
+    await import('../examples/parse-standard.js');
 
     const { POST } = await import('../examples/nextjs-route-handler.js');
     const req = new Request('http://localhost/api/orders', {

@@ -232,6 +232,15 @@ export interface StructuredFormatOptions {
   rootKey?: string;
 }
 
+/** Options accepted by `getFieldErrors`, `getFieldError`, and `hasFieldError`. */
+export interface FieldLookupOptions extends StructuredFormatOptions {
+  /**
+   * Also match errors below the path, so `'address'` covers `address.zip` and `address[0]`.
+   * @default false
+   */
+  includeNested?: boolean;
+}
+
 /** Nested error tree matching schema structure, with container errors stored under `errorsKey` (default `'_errors'`). */
 export interface NestedValidationErrors {
   readonly _errors?: string[];

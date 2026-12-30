@@ -16,11 +16,11 @@ export interface ValiIssueLike {
   readonly received: string;
   readonly message: string;
   readonly requirement?: unknown;
-  readonly path?: readonly IssuePathItemLike[];
-  readonly issues?: readonly ValiIssueLike[];
-  readonly lang?: string;
-  readonly abortEarly?: boolean;
-  readonly abortPipeEarly?: boolean;
+  readonly path?: readonly IssuePathItemLike[] | undefined;
+  readonly issues?: readonly ValiIssueLike[] | undefined;
+  readonly lang?: string | undefined;
+  readonly abortEarly?: boolean | undefined;
+  readonly abortPipeEarly?: boolean | undefined;
 }
 
 /** Structural subset of Valibot v1's `ValiError`. */

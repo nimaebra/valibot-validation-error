@@ -20,5 +20,6 @@
     "tsdown.config.ts",
     "vitest.config.ts",
     "vitest.bundle.config.ts"
-  ]
+  ],
+  "exclude": ["test/consumer"]
 }

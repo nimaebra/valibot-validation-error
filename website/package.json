@@ -15,7 +15,7 @@
     "lucide-react": "^1.96.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "shiki": "^4.8.2",
+    "shiki": "^4.8.3",
     "tailwind-merge": "^3.7.3",
     "tw-animate-css": "^1.5.0",
     "valibot": "^1.6.0",
@@ -27,7 +27,7 @@
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^6.4.0",
     "tailwindcss": "^4.1.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }
 }

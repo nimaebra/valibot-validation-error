@@ -13,7 +13,7 @@ import {
   toFlat,
   toNestedErrors,
 } from '../src/index.js';
-import { fromStandardResult } from '../src/standard-schema.js';
+import { fromStandardResult, type StandardSchemaIssueLike } from '../src/standard-schema.js';
 
 /**
  * Golden outputs first recorded against v1.2.0. A diff here means users see different
@@ -135,7 +135,8 @@ function render(schema: Schema, input: unknown) {
     cliGrouped: formatCliError(result, { colors: true, groupByPath: true }),
     merged: mergeValidationErrors({ body: result })?.toFieldErrors(),
     formatter: createFormatter({ prefix: 'API' }).fromResult(result).message,
-    standard: fromStandardResult({ issues: result.issues }).message,
+    standard: fromStandardResult({ issues: result.issues as readonly StandardSchemaIssueLike[] })
+      .message,
   };
 }
 

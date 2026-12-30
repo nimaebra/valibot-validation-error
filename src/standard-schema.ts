@@ -10,7 +10,7 @@ export interface StandardSchemaPathSegment {
 /** Structural representation of a Standard Schema v1 issue. */
 export interface StandardSchemaIssueLike {
   readonly message: string;
-  readonly path?: ReadonlyArray<PropertyKey | StandardSchemaPathSegment>;
+  readonly path?: ReadonlyArray<PropertyKey | StandardSchemaPathSegment> | undefined;
 }
 
 /** Structural representation of a Standard Schema v1 validation result. */
